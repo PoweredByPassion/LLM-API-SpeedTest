@@ -1,0 +1,14 @@
+{
+  "name": "llm-api-speedtest",
+  "version": "1.0.0",
+  "description": "Privacy-first LLM API Speed Test (TTFT & TPS) on Cloudflare Workers",
+  "main": "worker.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler publish"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  }
+}
