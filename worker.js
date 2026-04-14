@@ -103,10 +103,12 @@ const htmlContent = `<!DOCTYPE html>
         </div>
     </header>
 
-    <!-- SPA Tabs Navigation -->
-    <div class="mb-8 border-b border-slate-700/50 flex space-x-6">
-        <button id="tabDashboardBtn" class="py-2 border-b-2 border-blue-500 text-blue-400 font-semibold transition" data-i18n="tabDashboard">Testing Dashboard</button>
-        <button id="tabAnalyticsBtn" class="py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-300 transition" data-i18n="tabAnalytics">History Analytics</button>
+    <!-- Beautiful SPA Tabs Navigation -->
+    <div class="mb-8 flex justify-center">
+        <div class="inline-flex glass rounded-full p-1 bg-dark/50 shadow-xl border border-slate-700">
+            <button id="tabDashboardBtn" class="px-6 py-2 rounded-full text-sm transition-all duration-300 bg-blue-600/20 text-blue-400 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)] border border-blue-500/30 font-semibold cursor-default" data-i18n="tabDashboard">Testing Dashboard</button>
+            <button id="tabAnalyticsBtn" class="px-6 py-2 rounded-full text-sm transition-all duration-300 border border-transparent text-slate-400 font-medium hover:text-slate-200 hover:bg-slate-800/50 cursor-pointer" data-i18n="tabAnalytics">History Analytics</button>
+        </div>
     </div>
 
     <!-- =============== DASHBOARD VIEW =============== -->
@@ -482,22 +484,22 @@ const htmlContent = `<!DOCTYPE html>
     }
 
     // --- TAB ROUTING ---
+    const baseTabClass = "px-6 py-2 rounded-full text-sm transition-all duration-300 border ";
+    const activeTabClass = baseTabClass + "bg-blue-600/20 text-blue-400 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)] border-blue-500/30 font-semibold cursor-default";
+    const inactiveTabClass = baseTabClass + "border-transparent text-slate-400 font-medium hover:text-slate-200 hover:bg-slate-800/50 cursor-pointer";
+
     elements.tDashBtn.addEventListener('click', () => {
         elements.vDash.classList.remove('hidden');
         elements.vAna.classList.add('hidden');
-        elements.tDashBtn.classList.replace('border-transparent', 'border-blue-500');
-        elements.tDashBtn.classList.replace('text-slate-400', 'text-blue-400');
-        elements.tAnaBtn.classList.replace('border-blue-500', 'border-transparent');
-        elements.tAnaBtn.classList.replace('text-blue-400', 'text-slate-400');
+        elements.tDashBtn.className = activeTabClass;
+        elements.tAnaBtn.className = inactiveTabClass;
     });
 
     elements.tAnaBtn.addEventListener('click', () => {
         elements.vDash.classList.add('hidden');
         elements.vAna.classList.remove('hidden');
-        elements.tAnaBtn.classList.replace('border-transparent', 'border-blue-500');
-        elements.tAnaBtn.classList.replace('text-slate-400', 'text-blue-400');
-        elements.tDashBtn.classList.replace('border-blue-500', 'border-transparent');
-        elements.tDashBtn.classList.replace('text-blue-400', 'text-slate-400');
+        elements.tAnaBtn.className = activeTabClass;
+        elements.tDashBtn.className = inactiveTabClass;
         populateFilters();
         renderAnalytics();
     });
