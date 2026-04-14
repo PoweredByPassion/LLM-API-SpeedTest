@@ -173,7 +173,7 @@ const htmlContent = `<!DOCTYPE html>
 
         <!-- Right Column: Results & Output -->
         <div class="lg:col-span-8 space-y-6">
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <div class="glass p-4 rounded-xl shadow-lg border-l-4 border-emerald-500 relative overflow-hidden">
                     <div class="text-xs text-slate-400 mb-1" data-i18n="status">Status</div>
                     <div id="metricStatus" class="text-sm font-bold text-white truncate" data-i18n="idle">Idle</div>
@@ -184,8 +184,12 @@ const htmlContent = `<!DOCTYPE html>
                     <div id="metricTTFT" class="text-2xl font-bold text-white">-</div>
                 </div>
                 <div class="glass p-4 rounded-xl shadow-lg border-l-4 border-purple-500">
-                    <div class="text-xs text-slate-400 mb-1" data-i18n="speed">Speed <span id="speedUnit" class="text-[10px] text-slate-500">(tok/s)</span></div>
-                    <div id="metricSpeed" class="text-2xl font-bold text-white">-</div>
+                    <div class="text-xs text-slate-400 mb-1" data-i18n="thinking">Thinking <span class="text-[10px] text-slate-500">(s)</span></div>
+                    <div id="metricThinking" class="text-2xl font-bold text-white">-</div>
+                </div>
+                <div class="glass p-4 rounded-xl shadow-lg border-l-4 border-cyan-500">
+                    <div class="text-xs text-slate-400 mb-1" data-i18n="answer">Answer <span class="text-[10px] text-slate-500">(s)</span></div>
+                    <div id="metricAnswer" class="text-2xl font-bold text-white">-</div>
                 </div>
                 <div class="glass p-4 rounded-xl shadow-lg border-l-4 border-orange-500">
                     <div class="text-xs text-slate-400 mb-1" data-i18n="total">Total Time <span class="text-[10px] text-slate-500">(s)</span></div>
@@ -196,7 +200,10 @@ const htmlContent = `<!DOCTYPE html>
             <div class="glass rounded-xl p-6 shadow-xl h-64 flex flex-col relative">
                 <div class="flex justify-between items-center mb-3">
                     <h2 class="text-sm font-semibold text-slate-400 flex items-center uppercase tracking-wider" data-i18n="preview">Response Preview</h2>
-                    <span id="tokenCounter" class="text-xs font-mono text-slate-500">Tokens: 0</span>
+                    <div class="flex items-center gap-3 text-xs font-mono text-slate-500">
+                        <span><span data-i18n="speed">Speed</span>: <span id="metricSpeed" class="text-purple-400">-</span> <span id="speedUnit" class="text-[10px] text-slate-500">(tok/s)</span></span>
+                        <span id="tokenCounter" class="text-xs font-mono text-slate-500">Tokens: 0</span>
+                    </div>
                 </div>
                 <div id="outputText" class="flex-1 overflow-y-auto w-full rounded p-3 bg-dark/50 text-slate-300 text-sm whitespace-pre-wrap leading-relaxed border border-slate-700/50">Awaiting test...</div>
             </div>
@@ -212,6 +219,8 @@ const htmlContent = `<!DOCTYPE html>
                                 <th class="px-4 py-3">Round</th>
                                 <th class="px-4 py-3">Provider / Model</th>
                                 <th class="px-4 py-3">TTFT (s)</th>
+                                <th class="px-4 py-3">Thinking (s)</th>
+                                <th class="px-4 py-3">Answer (s)</th>
                                 <th class="px-4 py-3">Speed (t/s)</th>
                                 <th class="px-4 py-3 rounded-tr-lg">Total (s)</th>
                             </tr>
@@ -281,6 +290,8 @@ const htmlContent = `<!DOCTYPE html>
                             <th class="px-4 py-3">Round</th>
                             <th class="px-4 py-3">Provider / Model</th>
                             <th class="px-4 py-3">TTFT (s)</th>
+                            <th class="px-4 py-3">Thinking (s)</th>
+                            <th class="px-4 py-3">Answer (s)</th>
                             <th class="px-4 py-3">Speed (t/s)</th>
                             <th class="px-4 py-3 rounded-tr-lg">Total (s)</th>
                         </tr>
@@ -296,7 +307,7 @@ const htmlContent = `<!DOCTYPE html>
     const i18n = {
         en: {
             title: "LLM API Speed Test",
-            desc: "Batch Testing Provider TTFT & Token Output Speed (tok/s).",
+            desc: "Batch testing first event, thinking start, answer start, and token output speed.",
             privacy: "Privacy First: LocalStorage Only",
             config: "Configuration",
             preset: "Preset Provider",
@@ -311,6 +322,8 @@ const htmlContent = `<!DOCTYPE html>
             stopTest: "Stop Test",
             status: "Status",
             ttft: "TTFT",
+            thinking: "Thinking",
+            answer: "Answer",
             speed: "Speed",
             total: "Total Time",
             preview: "Response Preview",
@@ -329,13 +342,13 @@ const htmlContent = `<!DOCTYPE html>
             dateFrom: "Start Date",
             dateTo: "End Date",
             all: "All",
-            avgTtft: "Avg TTFT (s)",
+            avgTtft: "Avg Answer (s)",
             avgSpeed: "Avg Speed (tok/s)",
             totalRuns: "Total Runs"
         },
         zh: {
             title: "大模型测速平台",
-            desc: "一键批量测试主流厂商首字生成时间 (TTFT) 与解析速度 (tok/s)",
+            desc: "一键批量测试首包时间、思考开始、答案开始与解析速度",
             privacy: "安全承诺：密钥与数据仅存放本地浏览器",
             config: "提供商配置",
             preset: "预设平台 (可快捷选定)",
@@ -349,7 +362,9 @@ const htmlContent = `<!DOCTYPE html>
             startTest: "开始批量测速",
             stopTest: "中止测试",
             status: "运行状态",
-            ttft: "首字耗时",
+            ttft: "首包耗时",
+            thinking: "思考开始",
+            answer: "答案开始",
             speed: "生成速率",
             total: "总耗时",
             preview: "实时流回显",
@@ -368,7 +383,7 @@ const htmlContent = `<!DOCTYPE html>
             dateFrom: "过滤：起始时间段",
             dateTo: "过滤：结束时间段",
             all: "全部 (All)",
-            avgTtft: "平均的 首字时间",
+            avgTtft: "平均的 答案开始时间",
             avgSpeed: "平均的 生成速率",
             totalRuns: "删选的总测试数"
         }
@@ -425,6 +440,8 @@ const htmlContent = `<!DOCTYPE html>
         btnText: document.getElementById('btnText'),
         mStatus: document.getElementById('metricStatus'),
         mTTFT: document.getElementById('metricTTFT'),
+        mThinking: document.getElementById('metricThinking'),
+        mAnswer: document.getElementById('metricAnswer'),
         mSpeed: document.getElementById('metricSpeed'),
         mTotal: document.getElementById('metricTotal'),
         mUnit: document.getElementById('speedUnit'),
@@ -471,7 +488,7 @@ const htmlContent = `<!DOCTYPE html>
         elements.apiUrl.value = conf.apiUrl || presetProviders['custom_openai'].url;
         elements.modelNames.value = conf.modelNames || presetProviders['custom_openai'].model;
         elements.apiKey.value = conf.apiKey || '';
-        elements.promptText.value = conf.prompt || 'Hello, please write a short poem about the stars. Reply in Chinese.';
+        elements.promptText.value = conf.prompt || 'Explain the concept of "quantum entanglement" to a high school student, including its potential applications.\\nDiscuss the primary ethical challenges posed by the rapid development of autonomous vehicles.\\nWrite a short story about a sentient AI that discovers a hidden message within the internet\\'s oldest data archives.';
         if(conf.rounds) elements.testRounds.value = conf.rounds;
     }
 
@@ -485,6 +502,49 @@ const htmlContent = `<!DOCTYPE html>
             prompt: elements.promptText.value,
             rounds: elements.testRounds.value
         }));
+    }
+
+    function formatMetric(value, digits = 3) {
+        return value === null || value === undefined || Number.isNaN(value) ? '-' : Number(value).toFixed(digits);
+    }
+
+    function collectText(value) {
+        if (!value) return "";
+        if (typeof value === 'string') return value;
+        if (Array.isArray(value)) return value.map(collectText).join('');
+        if (typeof value === 'object') {
+            if (typeof value.text === 'string') return value.text;
+            if (typeof value.content === 'string') return value.content;
+            if (typeof value.reasoning_text === 'string') return value.reasoning_text;
+        }
+        return "";
+    }
+
+    function updateMetricsTracker({
+        ttft,
+        thinking,
+        answer,
+        speed,
+        unit,
+        total,
+        status,
+        output,
+        round,
+        tokens
+    } = {}) {
+        if (ttft !== undefined) elements.mTTFT.textContent = formatMetric(ttft);
+        if (thinking !== undefined) elements.mThinking.textContent = formatMetric(thinking);
+        if (answer !== undefined) elements.mAnswer.textContent = formatMetric(answer);
+        if (speed !== undefined) elements.mSpeed.textContent = speed === null || speed === undefined || Number.isNaN(speed) ? '-' : Math.round(speed);
+        if (unit !== undefined) elements.mUnit.textContent = unit ? '(' + unit + ')' : '';
+        if (total !== undefined) elements.mTotal.textContent = formatMetric(total, 2);
+        if (status !== undefined) elements.mStatus.textContent = status;
+        if (output !== undefined) {
+            elements.outText.textContent = output || 'Awaiting test...';
+            elements.outText.scrollTop = elements.outText.scrollHeight;
+        }
+        if (round !== undefined) elements.mRound.textContent = round || '';
+        if (tokens !== undefined) elements.mTokens.textContent = 'Tokens: ' + (tokens ?? 0);
     }
 
     // --- TAB ROUTING ---
@@ -559,7 +619,7 @@ const htmlContent = `<!DOCTYPE html>
         });
 
         if(filteredHistoryCache.length > 0) {
-            let sums = filteredHistoryCache.reduce((a, b) => ({t: a.t+b.ttft, s: a.s+b.speed}), {t:0, s:0});
+            let sums = filteredHistoryCache.reduce((a, b) => ({t: a.t + (b.answer ?? b.ttft), s: a.s+b.speed}), {t:0, s:0});
             elements.sTtft.textContent = (sums.t / filteredHistoryCache.length).toFixed(3);
             elements.sSpd.textContent = (sums.s / filteredHistoryCache.length).toFixed(1);
             elements.sRuns.textContent = filteredHistoryCache.length;
@@ -581,6 +641,8 @@ const htmlContent = `<!DOCTYPE html>
                     <span class="block text-blue-400 font-mono mt-0.5">\${item.model}</span>
                 </td>
                 <td class="px-4 py-3 font-semibold \${item.ttft < 1 ? 'text-emerald-400' : 'text-orange-400'}">\${item.ttft.toFixed(3)}</td>
+                <td class="px-4 py-3 text-purple-400 font-semibold">\${item.thinking === null || item.thinking === undefined ? '-' : item.thinking.toFixed(3)}</td>
+                <td class="px-4 py-3 text-cyan-400 font-semibold">\${(item.answer ?? item.ttft).toFixed(3)}</td>
                 <td class="px-4 py-3 text-purple-400 font-semibold">\${Math.round(item.speed)} <span class="text-[10px] text-slate-500 font-normal">t/s</span></td>
                 <td class="px-4 py-3 text-slate-400">\${item.total.toFixed(2)}</td>
             </tr>
@@ -614,8 +676,8 @@ const htmlContent = `<!DOCTYPE html>
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
         const toExport = filteredHistoryCache;
         if (toExport.length === 0) return alert(currentLang === 'zh' ? "没找到被筛选的数据" : "No filtered data to export.");
-        const headers = ["Time", "Round", "Provider", "Model", "TTFT(s)", "Speed(t/s)", "TotalTime(s)"];
-        const rows = toExport.map(i => [i.time, i.round||1, \`"\${i.provider}"\`, i.model, i.ttft.toFixed(3), Math.round(i.speed), i.total.toFixed(2)]);
+        const headers = ["Time", "Round", "Provider", "Model", "TTFT(s)", "Thinking(s)", "Answer(s)", "Speed(t/s)", "TotalTime(s)"];
+        const rows = toExport.map(i => [i.time, i.round||1, \`"\${i.provider}"\`, i.model, i.ttft.toFixed(3), i.thinking === null || i.thinking === undefined ? '' : i.thinking.toFixed(3), (i.answer ?? i.ttft).toFixed(3), Math.round(i.speed), i.total.toFixed(2)]);
         const csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\\n" + rows.map(e => e.join(",")).join("\\n");
         const link = document.createElement("a");
         link.setAttribute("href", encodeURI(csvContent));
@@ -647,10 +709,10 @@ const htmlContent = `<!DOCTYPE html>
                 if (cancelRequested) break;
                 for (let i = 0; i < models.length; i++) {
                     if (cancelRequested) break;
-                    updateMetricsTracker(0, 0, 'tok/s', 0, \`Testing [\${models[i]}]\`, '', rounds>1?\`R: \${r}/\${rounds}\`:'', 0);
+                    updateMetricsTracker({ttft: 0, thinking: null, answer: null, speed: 0, unit: 'tok/s', total: 0, status: \`Testing [\${models[i]}]\`, output: '', round: rounds>1?\`R: \${r}/\${rounds}\`:'', tokens: 0});
                     await runSingleAPITest(conf, models[i], r, i);
                     if (!cancelRequested && (i < models.length - 1 || r < rounds)) {
-                        updateMetricsTracker(null, null, null, null, 'Cooldown (1s)...');
+                        updateMetricsTracker({status: 'Cooldown (1s)...'});
                         await new Promise(res => setTimeout(res, 1000));
                     }
                 }
@@ -691,7 +753,7 @@ const htmlContent = `<!DOCTYPE html>
     });
 
     async function runSingleAPITest(conf, modelName, r, idx) {
-        const startT = performance.now(); let firstT = null; let out = ""; let rawT = 0, exactT = false;
+        const startT = performance.now(); let firstEventT = null, firstThinkingT = null, firstAnswerT = null, out = ""; let rawT = 0, exactT = false;
         let u = conf.apiUrl; if (conf.apiFormat === 'gemini') u = conf.apiUrl.replace('{model}', modelName);
         let hdrs = {"Content-Type": "application/json", "X-Target-Url": u};
         let bdy = {};
@@ -716,31 +778,68 @@ const htmlContent = `<!DOCTYPE html>
                 const { done, value } = await reader.read(); if (done) break;
                 buf += dec.decode(value, { stream: true }); const lines = buf.split('\\n'); buf = lines.pop();
                 let txt = "";
+                let thinkingTxt = "";
+                let sawEvent = false;
                 for (let l of lines) {
                     l = l.trim(); if (!l || l.startsWith(':')) continue;
                     if (l.startsWith('data: ')) {
                         const d = l.slice(6); if (d === '[DONE]') continue;
                         try {
                             const j = JSON.parse(d);
-                            if (conf.apiFormat === 'openai') { txt += j.choices?.[0]?.delta?.content||""; if (j.usage?.completion_tokens) { rawT = j.usage.completion_tokens; exactT=true; } }
-                            else if (conf.apiFormat === 'anthropic') { if (j.type==='content_block_delta'&&j.delta?.text) txt+=j.delta.text; if(j.usage?.output_tokens){ anthropicAccum+=j.usage.output_tokens; rawT=anthropicAccum; exactT=true;} }
-                            else if (conf.apiFormat === 'gemini') { txt += j.candidates?.[0]?.content?.parts?.[0]?.text||""; if (j.usageMetadata?.candidatesTokenCount) { rawT = j.usageMetadata.candidatesTokenCount; exactT=true; } }
+                            sawEvent = true;
+                            if (conf.apiFormat === 'openai') {
+                                const delta = j.choices?.[0]?.delta || {};
+                                thinkingTxt += collectText(delta.reasoning_content) || collectText(delta.reasoning) || collectText(delta.thinking);
+                                txt += collectText(delta.content);
+                                if (j.usage?.completion_tokens) { rawT = j.usage.completion_tokens; exactT=true; }
+                            }
+                            else if (conf.apiFormat === 'anthropic') {
+                                if (j.type === 'content_block_delta') {
+                                    if (j.delta?.thinking || j.delta?.type === 'thinking_delta') thinkingTxt += collectText(j.delta?.thinking) || collectText(j.delta?.text);
+                                    else if (j.delta?.text) txt += j.delta.text;
+                                }
+                                if(j.usage?.output_tokens){ anthropicAccum+=j.usage.output_tokens; rawT=anthropicAccum; exactT=true;}
+                            }
+                            else if (conf.apiFormat === 'gemini') {
+                                const parts = j.candidates?.[0]?.content?.parts || [];
+                                parts.forEach(part => {
+                                    if (part?.thought === true) thinkingTxt += collectText(part.text);
+                                    else txt += collectText(part.text);
+                                });
+                                if (j.usageMetadata?.candidatesTokenCount) { rawT = j.usageMetadata.candidatesTokenCount; exactT=true; }
+                            }
                         } catch(e) {}
                     }
                 }
-                if (txt && firstT === null) { firstT = performance.now(); updateMetricsTracker((firstT - startT)/1000); }
-                if (txt) { out += txt; elements.outText.textContent = out; elements.outText.scrollTop = elements.outText.scrollHeight; }
+                if (sawEvent && firstEventT === null) {
+                    firstEventT = performance.now();
+                    updateMetricsTracker({ttft: (firstEventT - startT)/1000, status: \`Streaming [\${modelName}]\`});
+                }
+                if (thinkingTxt && firstThinkingT === null) {
+                    firstThinkingT = performance.now();
+                    updateMetricsTracker({thinking: (firstThinkingT - startT)/1000});
+                }
+                if (txt && firstAnswerT === null) {
+                    firstAnswerT = performance.now();
+                    updateMetricsTracker({answer: (firstAnswerT - startT)/1000});
+                }
+                if (txt) {
+                    out += txt;
+                    updateMetricsTracker({output: out});
+                }
             }
             const endT = performance.now();
-            let ttft = firstT ? (firstT - startT)/1000 : (endT - startT)/1000;
+            let ttft = firstEventT ? (firstEventT - startT)/1000 : (endT - startT)/1000;
+            let thinking = firstThinkingT ? (firstThinkingT - startT)/1000 : null;
+            let answer = firstAnswerT ? (firstAnswerT - startT)/1000 : ttft;
             let total = (endT - startT)/1000;
             let finalT = exactT && rawT>0 ? rawT : Math.max(1, Math.ceil((out.match(/[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]/g)?.length||0)*1.5 + (out.replace(/[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]/g,' ').match(/[a-zA-Z0-9_]+/g)?.length||0)*1.3));
-            let spd = finalT / Math.max(0.01, total - ttft);
+            let spd = finalT / Math.max(0.01, total - answer);
             
-            updateMetricsTracker(ttft, spd, exactT?'tok/s':'~tok/s', total, \`Done: \${modelName}\`, out, undefined, finalT);
-            saveHistory({ time: new Date().toISOString(), round: r, provider: elements.presetMenu.options[elements.presetMenu.selectedIndex].text, model: modelName, ttft, speed: spd, total });
+            updateMetricsTracker({ttft, thinking, answer, speed: spd, unit: exactT?'tok/s':'~tok/s', total, status: \`Done: \${modelName}\`, output: out, tokens: finalT});
+            saveHistory({ time: new Date().toISOString(), round: r, provider: elements.presetMenu.options[elements.presetMenu.selectedIndex].text, model: modelName, ttft, thinking, answer, speed: spd, total });
         } catch (e) {
-            updateMetricsTracker(null,null,null,null, e.message==='Canceled by User'?i18n[currentLang]['canceled']:'Failed', 'Err: '+e.message);
+            updateMetricsTracker({status: e.message==='Canceled by User'?i18n[currentLang]['canceled']:'Failed', output: 'Err: '+e.message});
         }
     }
 
