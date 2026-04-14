@@ -12,12 +12,24 @@ A privacy-first, serverless Cloudflare Worker tool for batch testing and compari
 - **Exporting**: Save your LLM API rankings directly as a CSV.
 
 ## Deployment
-This project is built to run effortlessly on Cloudflare Workers.
 
-1. Ensure you have the [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/install-and-update/) installed.
-2. Clone this repository.
-3. Run `npm install` (this will install the wrangler dependencies).
-4. Deploy using `npm run deploy`.
+Cloudflare Workers is the easiest platform to setup `LLM-API-SpeedTest`:
+
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/PoweredByPassion/LLM-API-SpeedTest)
+
+### Wrangler CLI
+
+```bash
+# clone this repository
+git clone https://github.com/PoweredByPassion/LLM-API-SpeedTest.git
+cd LLM-API-SpeedTest
+
+# install Cloudflare Workers (cli) aka Wrangler
+npm i
+
+# deploy the worker
+npm run deploy
+```
 
 Alternatively, directly string copy `worker.js` to the Cloudflare Dashboard in Edit Code mode.
 

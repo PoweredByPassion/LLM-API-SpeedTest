@@ -12,14 +12,26 @@
 - **快速导出**：随时可以将测试沉淀数据导出为标准的 CSV 大宽表。
 
 ## 部署指南
-本项目可完美无缝运行在所有的 Cloudflare Workers 节点之上。
 
-1. 确保您的环境安装了 [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/install-and-update/)
-2. \`git clone\` 这个主仓库
-3. 执行 \`npm install\` (加载 Wrangler 环境)
-4. 一键起飞： \`npm run deploy\`
+Cloudflare Workers 平台是零成本快速部署的最佳选择：
 
-或者直接将 \`worker.js\` 复制并粘贴到 Cloudflare Dashboard 上的快速编辑代码版块内即可。
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/PoweredByPassion/LLM-API-SpeedTest)
+
+### Wrangler CLI 手动部署
+
+```bash
+# 克隆本仓库到本地
+git clone https://github.com/PoweredByPassion/LLM-API-SpeedTest.git
+cd LLM-API-SpeedTest
+
+# 安装相关依赖 (包含 wrangler)
+npm i
+
+# 一键推送至您的 Cloudflare 账户
+npm run deploy
+```
+
+或者，您也可以直接复制目录下的 `worker.js` 文件，然后在 Cloudflare Dashboard 的 "Edit Code" 面板中执行粘贴覆盖。
 
 ### 自动化模型列表拉取
 填好供应商的 API 根路径和对应凭证之后，直接点击页面上的 **“Fetch Models” (拉取模型)** 按钮就能利用 \`/v1/models\` 通信标准快速检索获取出目标提供商的全系模型，并回填到您的待测池中。
