@@ -394,18 +394,22 @@ const htmlContent = `<!DOCTYPE html>
 
     const presetProviders = {
         custom_openai: { name: "自定义 (OpenAI兼容) - Custom", format: "openai", url: "", model: "" },
-        openai: { name: "OpenAI Official", format: "openai", url: "https://api.openai.com/v1/chat/completions", model: "gpt-4.1-mini\\ngpt-4o-mini" },
-        anthropic: { name: "Claude Official", format: "anthropic", url: "https://api.anthropic.com/v1/messages", model: "claude-sonnet-4-20250514\\nclaude-3-5-haiku-20241022" },
-        alaya: { name: "Alaya DeepSeek-R1", format: "openai", url: "https://deepseek.alayanew.com/v1/chat/completions", model: "deepseek-r1" },
+        openai: { name: "OpenAI Official", format: "openai", url: "https://api.openai.com/v1/chat/completions", model: "gpt-5.2\\ngpt-5-mini" },
+        anthropic: { name: "Claude Official", format: "anthropic", url: "https://api.anthropic.com/v1/messages", model: "claude-sonnet-4-5\\nclaude-haiku-4-5" },
+        alaya: { name: "Alaya Coding Plan", format: "openai", url: "https://codingplan.alayanew.com/v1/chat/completions", model: "minimax-m2.5\\nalaya-glm-5\\nglm-5\\nkimi-k2.5\\nminimax-m2.1" },
         deepseek: { name: "DeepSeek", format: "openai", url: "https://api.deepseek.com/chat/completions", model: "deepseek-chat\\ndeepseek-reasoner" },
-        siliconflow: { name: "SiliconFlow (硅基流动)", format: "openai", url: "https://api.siliconflow.cn/v1/chat/completions", model: "deepseek-ai/DeepSeek-V3\\nQwen/QwQ-32B" },
-        zhipu: { name: "Zhipu GLM (智谱清言)", format: "openai", url: "https://open.bigmodel.cn/api/paas/v4/chat/completions", model: "glm-4.7\\nglm-4-flash" },
-        moonshot: { name: "Kimi (Moonshot)", format: "openai", url: "https://api.moonshot.cn/v1/chat/completions", model: "kimi-k2.5\\nmoonshot-v1-8k" },
-        bailian: { name: "Bailian (阿里云百炼)", format: "openai", url: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", model: "qwen-turbo\\nqwen-max" },
+        siliconflow: { name: "SiliconFlow (硅基流动)", format: "openai", url: "https://api.siliconflow.cn/v1/chat/completions", model: "deepseek-ai/DeepSeek-V3.2\\nQwen/Qwen3-32B" },
+        zhipu: { name: "Zhipu GLM (智谱清言)", format: "openai", url: "https://open.bigmodel.cn/api/paas/v4/chat/completions", model: "glm-5\\nglm-4.7" },
+        zhipu_coding_plan: { name: "Zhipu Coding Plan (智谱套餐)", format: "openai", url: "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions", model: "GLM-5.1\\nGLM-5-Turbo\\nGLM-4.7" },
+        moonshot: { name: "Kimi (Moonshot)", format: "openai", url: "https://api.moonshot.cn/v1/chat/completions", model: "kimi-k2.5\\nmoonshot-v1-128k" },
+        bailian: { name: "Bailian (阿里云百炼)", format: "openai", url: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", model: "qwen-plus\\nqwen-turbo" },
+        bailian_coding_plan: { name: "Bailian Coding Plan (百炼套餐)", format: "openai", url: "https://coding.dashscope.aliyuncs.com/v1/chat/completions", model: "qwen3.6-plus\\nkimi-k2.5\\nglm-5\\nMiniMax-M2.5" },
         minimax: { name: "MiniMax", format: "openai", url: "https://api.minimaxi.com/v1/text/chatcompletion_v2", model: "MiniMax-M2.5\\nMiniMax-M2.1" },
         stepfun: { name: "StepFun (阶跃星辰)", format: "openai", url: "https://api.stepfun.com/v1/chat/completions", model: "step-3.5-flash\\nstep-1-8k" },
+        tencent_coding_plan: { name: "Tencent Coding Plan (腾讯套餐)", format: "openai", url: "https://api.lkeap.cloud.tencent.com/coding/v3/chat/completions", model: "tc-code-latest\\nglm-5\\nkimi-k2.5\\nminimax-m2.5\\nhunyuan-2.0-instruct" },
         gemini: { name: "Google Gemini", format: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse", model: "gemini-2.5-flash\\ngemini-2.5-flash-lite" },
-        openrouter: { name: "OpenRouter", format: "openai", url: "https://openrouter.ai/api/v1/chat/completions", model: "openai/gpt-4.1-mini" },
+        openrouter: { name: "OpenRouter", format: "openai", url: "https://openrouter.ai/api/v1/chat/completions", model: "openai/gpt-5.2\\nopenai/gpt-5-mini" },
+        xiaomi_mimo: { name: "Xiaomi MiMo", format: "openai", url: "https://api.xiaomimimo.com/v1/chat/completions", model: "mimo-v2-pro\\nmimo-v2-omni\\nmimo-v2-flash" },
         github_models: { name: "GitHub Models", format: "openai", url: "https://models.github.ai/inference/chat/completions", model: "openai/gpt-4.1" }
     };
 
