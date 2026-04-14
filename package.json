@@ -4,6 +4,7 @@
   "description": "Privacy-first LLM API Speed Test (TTFT & TPS) on Cloudflare Workers",
   "main": "worker.js",
   "scripts": {
+    "start": "wrangler dev",
     "dev": "wrangler dev",
     "deploy": "wrangler publish"
   },

@@ -394,19 +394,19 @@ const htmlContent = `<!DOCTYPE html>
 
     const presetProviders = {
         custom_openai: { name: "自定义 (OpenAI兼容) - Custom", format: "openai", url: "", model: "" },
-        openai: { name: "OpenAI Official", format: "openai", url: "https://api.openai.com/v1/chat/completions", model: "gpt-3.5-turbo\\ngpt-4o" },
-        anthropic: { name: "Claude Official", format: "anthropic", url: "https://api.anthropic.com/v1/messages", model: "claude-3-haiku-20240307\\nclaude-3-5-sonnet-20240620" },
-        alaya: { name: "Alaya Code", format: "openai", url: "https://api.alayanew.com/v1/chat/completions", model: "alaya-chat" },
-        deepseek: { name: "DeepSeek", format: "openai", url: "https://api.deepseek.com/chat/completions", model: "deepseek-chat\\ndeepseek-coder" },
-        siliconflow: { name: "SiliconFlow (硅基流动)", format: "openai", url: "https://api.siliconflow.cn/v1/chat/completions", model: "Qwen/Qwen2.5-7B-Instruct\\nTHUDM/glm-4-9b-chat" },
-        zhipu: { name: "Zhipu GLM (智谱清言)", format: "openai", url: "https://open.bigmodel.cn/api/paas/v4/chat/completions", model: "glm-4-flash\\nglm-4-plus" },
-        moonshot: { name: "Kimi (Moonshot)", format: "openai", url: "https://api.moonshot.cn/v1/chat/completions", model: "moonshot-v1-8k" },
+        openai: { name: "OpenAI Official", format: "openai", url: "https://api.openai.com/v1/chat/completions", model: "gpt-4.1-mini\\ngpt-4o-mini" },
+        anthropic: { name: "Claude Official", format: "anthropic", url: "https://api.anthropic.com/v1/messages", model: "claude-sonnet-4-20250514\\nclaude-3-5-haiku-20241022" },
+        alaya: { name: "Alaya DeepSeek-R1", format: "openai", url: "https://deepseek.alayanew.com/v1/chat/completions", model: "deepseek-r1" },
+        deepseek: { name: "DeepSeek", format: "openai", url: "https://api.deepseek.com/chat/completions", model: "deepseek-chat\\ndeepseek-reasoner" },
+        siliconflow: { name: "SiliconFlow (硅基流动)", format: "openai", url: "https://api.siliconflow.cn/v1/chat/completions", model: "deepseek-ai/DeepSeek-V3\\nQwen/QwQ-32B" },
+        zhipu: { name: "Zhipu GLM (智谱清言)", format: "openai", url: "https://open.bigmodel.cn/api/paas/v4/chat/completions", model: "glm-4.7\\nglm-4-flash" },
+        moonshot: { name: "Kimi (Moonshot)", format: "openai", url: "https://api.moonshot.cn/v1/chat/completions", model: "kimi-k2.5\\nmoonshot-v1-8k" },
         bailian: { name: "Bailian (阿里云百炼)", format: "openai", url: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", model: "qwen-turbo\\nqwen-max" },
-        minimax: { name: "MiniMax", format: "openai", url: "https://api.minimax.chat/v1/text/chatcompletion_v2", model: "abab6.5s-chat" },
-        stepfun: { name: "StepFun (阶跃星辰)", format: "openai", url: "https://api.stepfun.com/v1/chat/completions", model: "step-1-8k" },
-        gemini: { name: "Google Gemini", format: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:streamGenerateContent?alt=sse", model: "gemini-1.5-flash" },
-        openrouter: { name: "OpenRouter", format: "openai", url: "https://openrouter.ai/api/v1/chat/completions", model: "openai/gpt-3.5-turbo" },
-        github_models: { name: "GitHub Copilot Models", format: "openai", url: "https://models.inference.ai.azure.com/chat/completions", model: "gpt-4o" }
+        minimax: { name: "MiniMax", format: "openai", url: "https://api.minimaxi.com/v1/text/chatcompletion_v2", model: "MiniMax-M2.5\\nMiniMax-M2.1" },
+        stepfun: { name: "StepFun (阶跃星辰)", format: "openai", url: "https://api.stepfun.com/v1/chat/completions", model: "step-3.5-flash\\nstep-1-8k" },
+        gemini: { name: "Google Gemini", format: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse", model: "gemini-2.5-flash\\ngemini-2.5-flash-lite" },
+        openrouter: { name: "OpenRouter", format: "openai", url: "https://openrouter.ai/api/v1/chat/completions", model: "openai/gpt-4.1-mini" },
+        github_models: { name: "GitHub Models", format: "openai", url: "https://models.github.ai/inference/chat/completions", model: "openai/gpt-4.1" }
     };
 
     const elements = {
@@ -691,7 +691,14 @@ const htmlContent = `<!DOCTYPE html>
         let u = conf.apiUrl; if (conf.apiFormat === 'gemini') u = conf.apiUrl.replace('{model}', modelName);
         let hdrs = {"Content-Type": "application/json", "X-Target-Url": u};
         let bdy = {};
-        if (conf.apiFormat === 'openai') { hdrs["Authorization"] = \`Bearer \${conf.apiKey}\`; bdy={model:modelName,messages:[{role:"user",content:conf.prompt}],stream:true,stream_options:{"include_usage":true}}; }
+        if (conf.apiFormat === 'openai') {
+            hdrs["Authorization"] = \`Bearer \${conf.apiKey}\`;
+            if (u.includes('models.github.ai/')) {
+                hdrs["Accept"] = "application/vnd.github+json";
+                hdrs["X-GitHub-Api-Version"] = "2022-11-28";
+            }
+            bdy={model:modelName,messages:[{role:"user",content:conf.prompt}],stream:true,stream_options:{"include_usage":true}};
+        }
         else if (conf.apiFormat === 'anthropic') { hdrs["x-api-key"]=conf.apiKey; hdrs["anthropic-version"]="2023-06-01"; bdy={model:modelName,messages:[{role:"user",content:conf.prompt}],max_tokens:1024,stream:true}; }
         else if (conf.apiFormat === 'gemini') { hdrs["x-goog-api-key"]=conf.apiKey; bdy={contents:[{parts:[{text:conf.prompt}]}]}; }
 

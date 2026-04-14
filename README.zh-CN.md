@@ -27,6 +27,9 @@ cd LLM-API-SpeedTest
 # 安装相关依赖 (包含 wrangler)
 npm i
 
+# 本地运行测试 (本地开发模式)
+npm start
+
 # 一键推送至您的 Cloudflare 账户
 npm run deploy
 ```

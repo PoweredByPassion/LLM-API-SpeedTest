@@ -27,6 +27,9 @@ cd LLM-API-SpeedTest
 # install Cloudflare Workers (cli) aka Wrangler
 npm i
 
+# run locally for development or testing
+npm start
+
 # deploy the worker
 npm run deploy
 ```
