@@ -2,7 +2,6 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // 1. CORS Preflight
     if (request.method === "OPTIONS") {
       return new Response(null, {
         headers: {
@@ -14,22 +13,16 @@ export default {
       });
     }
 
-    // 2. Serve Frontend UI
     if (url.pathname === "/") {
       return new Response(htmlContent, {
         headers: { "Content-Type": "text/html;charset=UTF-8" }
       });
     }
 
-    // 3. Proxy LLM API Requests
     if (url.pathname === "/proxy" && (request.method === "POST" || request.method === "GET")) {
       const targetUrl = request.headers.get("X-Target-Url");
-      if (!targetUrl) {
-        return new Response("Missing X-Target-Url header", { status: 400 });
-      }
+      if (!targetUrl) return new Response("Missing X-Target-Url header", { status: 400 });
 
-      // Clone headers and strictly remove proxy-specific ones.
-      // We NEVER console.log the headers or request body here, ensuring APIs keys are safe.
       const newHeaders = new Headers(request.headers);
       newHeaders.delete("X-Target-Url");
       newHeaders.delete("X-Provider");
@@ -76,18 +69,7 @@ const htmlContent = `<!DOCTYPE html>
     <title>LLM API Speed Test</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        dark: '#0f172a',
-                        card: '#1e293b',
-                        primary: '#3b82f6'
-                    }
-                }
-            }
-        }
+        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { dark: '#0f172a', card: '#1e293b', primary: '#3b82f6' } } } }
     </script>
     <style>
         body { background-color: #0f172a; color: #f8fafc; font-family: 'Inter', sans-serif; }
@@ -95,8 +77,6 @@ const htmlContent = `<!DOCTYPE html>
         .input-css { width: 100%; background: #0f172a; border: 1px solid #334155; border-radius: 0.5rem; padding: 0.5rem 0.75rem; color: #f8fafc; outline: none; transition: border-color 0.2s; }
         .input-css:focus { border-color: #3b82f6; }
         .label-css { display: block; font-size: 0.875rem; font-weight: 500; color: #94a3b8; margin-bottom: 0.25rem; }
-        
-        /* Custom Scrollbar */
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: #0f172a; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
@@ -107,7 +87,7 @@ const htmlContent = `<!DOCTYPE html>
 
 <div class="max-w-6xl mx-auto">
     <!-- Header -->
-    <header class="mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <header class="mb-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
             <div class="flex items-center gap-3">
                 <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400" data-i18n="title">LLM API Speed Test</h1>
@@ -123,8 +103,14 @@ const htmlContent = `<!DOCTYPE html>
         </div>
     </header>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
+    <!-- SPA Tabs Navigation -->
+    <div class="mb-8 border-b border-slate-700/50 flex space-x-6">
+        <button id="tabDashboardBtn" class="py-2 border-b-2 border-blue-500 text-blue-400 font-semibold transition" data-i18n="tabDashboard">Testing Dashboard</button>
+        <button id="tabAnalyticsBtn" class="py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-300 transition" data-i18n="tabAnalytics">History Analytics</button>
+    </div>
+
+    <!-- =============== DASHBOARD VIEW =============== -->
+    <div id="viewDashboard" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <!-- Left Column: Config -->
         <div class="lg:col-span-4 space-y-6">
             <div class="glass rounded-xl p-6 shadow-xl">
@@ -132,54 +118,42 @@ const htmlContent = `<!DOCTYPE html>
                     <svg class="w-5 h-5 mr-2 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                     <span data-i18n="config">Configuration</span>
                 </h2>
-                
                 <div class="space-y-4">
-                    <!-- Preset Selection -->
                     <div>
-                        <label class="label-css" data-i18n="preset">Preset Provider (预设供应商)</label>
-                        <select id="presetProvider" class="input-css cursor-pointer font-semibold text-blue-300">
-                            <!-- Populated by JS -->
+                        <label class="label-css" data-i18n="preset">Preset Provider</label>
+                        <select id="presetProvider" class="input-css cursor-pointer font-semibold text-blue-300"></select>
+                    </div>
+                    <div>
+                        <label class="label-css" data-i18n="protocol">Protocol Format</label>
+                        <select id="apiFormat" class="input-css cursor-pointer bg-slate-800 text-xs">
+                            <option value="openai">OpenAI (v1/chat/completions)</option>
+                            <option value="anthropic">Anthropic (v1/messages)</option>
+                            <option value="gemini">Google Gemini</option>
                         </select>
                     </div>
-
-                    <div class="grid grid-cols-2 gap-2">
-                        <div class="col-span-2">
-                            <label class="label-css" data-i18n="protocol">Protocol Format (协议格式)</label>
-                            <select id="apiFormat" class="input-css cursor-pointer bg-slate-800 text-xs">
-                                <option value="openai">OpenAI (v1/chat/completions)</option>
-                                <option value="anthropic">Anthropic (v1/messages)</option>
-                                <option value="gemini">Google Gemini</option>
-                            </select>
-                        </div>
-                    </div>
-
                     <div>
                         <label class="label-css" data-i18n="apiUrl">API URL</label>
                         <input type="text" id="apiUrl" class="input-css text-xs" placeholder="https://api.openai.com/v1/chat/completions">
                     </div>
-
                     <div>
                         <div class="flex justify-between items-center mb-1">
-                            <label class="label-css mb-0 text-emerald-400" data-i18n="models">Models (Batch: comma/space separated)</label>
+                            <label class="label-css mb-0 text-emerald-400" data-i18n="models">Models</label>
                             <button id="fetchModelsBtn" class="text-xs font-semibold text-blue-400 hover:text-blue-300 transition px-2 py-0.5 bg-blue-500/10 border border-blue-500/30 rounded" data-i18n="fetchModels">Fetch Models</button>
                         </div>
                         <textarea id="modelNames" rows="3" class="input-css font-mono text-xs resize-none leading-relaxed" placeholder="gpt-4o\ngpt-3.5-turbo"></textarea>
                     </div>
-
                     <div>
                         <label class="label-css"><span data-i18n="apiKey">API Key</span> <span class="text-xs text-rose-400 font-normal ml-1">🔒 Local Only</span></label>
-                        <input type="password" id="apiKey" class="input-css" placeholder="sk-...">
+                        <input type="password" id="apiKey" class="input-css">
                     </div>
                 </div>
             </div>
 
-            <!-- Test Controls -->
             <div class="glass rounded-xl p-6 shadow-xl space-y-4">
                 <div>
                     <label class="label-css mb-2" data-i18n="testPrompt">Test Prompt</label>
                     <textarea id="promptText" rows="4" class="input-css resize-none font-mono text-sm" placeholder="Enter a prompt to test..."></textarea>
                 </div>
-                
                 <div class="flex items-center gap-4">
                     <div class="flex-1">
                         <label class="label-css" data-i18n="rounds">Rounds</label>
@@ -187,19 +161,16 @@ const htmlContent = `<!DOCTYPE html>
                     </div>
                     <div class="flex-1 invisible"></div>
                 </div>
-
                 <div class="pt-2">
-                    <button id="mainActionBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-4 rounded-lg transition duration-200 flex justify-center items-center shadow-lg shadow-blue-500/30">
+                    <button id="mainActionBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-4 rounded-lg transition border border-transparent shadow-lg shadow-blue-500/30">
                         <span id="btnText" data-i18n="startTest">Start Batch Test</span>
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- Right Column: Results & History -->
+        <!-- Right Column: Results & Output -->
         <div class="lg:col-span-8 space-y-6">
-            
-            <!-- Realtime Metrics -->
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="glass p-4 rounded-xl shadow-lg border-l-4 border-emerald-500 relative overflow-hidden">
                     <div class="text-xs text-slate-400 mb-1" data-i18n="status">Status</div>
@@ -220,7 +191,6 @@ const htmlContent = `<!DOCTYPE html>
                 </div>
             </div>
 
-            <!-- Output Preview -->
             <div class="glass rounded-xl p-6 shadow-xl h-64 flex flex-col relative">
                 <div class="flex justify-between items-center mb-3">
                     <h2 class="text-sm font-semibold text-slate-400 flex items-center uppercase tracking-wider" data-i18n="preview">Response Preview</h2>
@@ -228,17 +198,10 @@ const htmlContent = `<!DOCTYPE html>
                 </div>
                 <div id="outputText" class="flex-1 overflow-y-auto w-full rounded p-3 bg-dark/50 text-slate-300 text-sm whitespace-pre-wrap leading-relaxed border border-slate-700/50">Awaiting test...</div>
             </div>
-
-            <!-- History Table -->
+            
+            <!-- Quick History Table (Dashboard) -->
             <div class="glass rounded-xl p-6 shadow-xl">
-                <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
-                    <h2 class="text-lg font-semibold text-white" data-i18n="history">Test History</h2>
-                    <div class="flex gap-2">
-                        <button id="clearHistoryBtn" class="px-3 py-1.5 text-xs font-medium text-rose-400 bg-rose-400/10 rounded-md hover:bg-rose-400/20 transition border border-rose-400/20" data-i18n="clear">Clear</button>
-                        <button id="exportCsvBtn" class="px-3 py-1.5 text-xs font-medium text-blue-400 bg-blue-400/10 rounded-md hover:bg-blue-400/20 transition border border-blue-400/20" data-i18n="export">Export CSV</button>
-                    </div>
-                </div>
-                
+                <h2 class="text-lg font-semibold text-white mb-4" data-i18n="recentLog">Recent Activity</h2>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm whitespace-nowrap">
                         <thead class="text-xs text-slate-400 uppercase bg-dark/50 rounded-t-lg">
@@ -251,19 +214,83 @@ const htmlContent = `<!DOCTYPE html>
                                 <th class="px-4 py-3 rounded-tr-lg">Total (s)</th>
                             </tr>
                         </thead>
-                        <tbody id="historyTableBody" class="divide-y divide-slate-800">
-                            <!-- Rows injected via JS -->
-                        </tbody>
+                        <tbody id="quickHistoryTable" class="divide-y divide-slate-800"></tbody>
                     </table>
                 </div>
             </div>
+        </div>
+    </div>
 
+
+    <!-- =============== ANALYTICS VIEW =============== -->
+    <div id="viewAnalytics" class="hidden space-y-6">
+        <!-- Analytics Top Filter Bar -->
+        <div class="glass rounded-xl p-6 shadow-xl">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4 items-end">
+                <div>
+                    <label class="label-css" data-i18n="filterProvider">Provider</label>
+                    <select id="filterProvider" class="input-css"><option value="all" data-i18n="all">All</option></select>
+                </div>
+                <div class="col-span-2">
+                    <label class="label-css" data-i18n="filterModel">Model</label>
+                    <select id="filterModel" class="input-css"><option value="all" data-i18n="all">All</option></select>
+                </div>
+                <div>
+                    <label class="label-css" data-i18n="dateFrom">Start Date</label>
+                    <input type="datetime-local" id="filterDateFrom" class="input-css text-sm">
+                </div>
+                <div>
+                    <label class="label-css" data-i18n="dateTo">End Date</label>
+                    <input type="datetime-local" id="filterDateTo" class="input-css text-sm">
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="glass p-4 rounded-xl text-center border-t-2 border-blue-500 shadow-xl">
+                <div class="text-xs text-slate-400 mb-1" data-i18n="avgTtft">Avg TTFT (s)</div>
+                <div id="statAvgTtft" class="text-3xl font-bold text-white">-</div>
+            </div>
+            <div class="glass p-4 rounded-xl text-center border-t-2 border-purple-500 shadow-xl">
+                <div class="text-xs text-slate-400 mb-1" data-i18n="avgSpeed">Avg Speed (tok/s)</div>
+                <div id="statAvgSpeed" class="text-3xl font-bold text-white">-</div>
+            </div>
+            <div class="glass p-4 rounded-xl text-center border-t-2 border-emerald-500 shadow-xl">
+                <div class="text-xs text-slate-400 mb-1" data-i18n="totalRuns">Total Runs</div>
+                <div id="statTotalRuns" class="text-3xl font-bold text-white">-</div>
+            </div>
+        </div>
+
+        <!-- Full Historic Data Table -->
+        <div class="glass rounded-xl p-6 shadow-xl">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-semibold text-white" data-i18n="history">Analytics Data</h2>
+                <div class="flex gap-2">
+                    <button id="clearHistoryBtn" class="px-3 py-1.5 text-xs font-medium text-rose-400 bg-rose-400/10 rounded-md hover:bg-rose-400/20 transition border border-rose-400/20" data-i18n="clear">Clear All Data</button>
+                    <button id="exportCsvBtn" class="px-3 py-1.5 text-xs font-medium text-blue-400 bg-blue-400/10 rounded-md hover:bg-blue-400/20 transition border border-blue-400/20" data-i18n="export">Export Filtered CSV</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="text-xs text-slate-400 uppercase bg-dark/50 sticky top-0 z-10 shadow-sm">
+                        <tr>
+                            <th class="px-4 py-3 rounded-tl-lg">Time</th>
+                            <th class="px-4 py-3">Round</th>
+                            <th class="px-4 py-3">Provider / Model</th>
+                            <th class="px-4 py-3">TTFT (s)</th>
+                            <th class="px-4 py-3">Speed (t/s)</th>
+                            <th class="px-4 py-3 rounded-tr-lg">Total (s)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="analyticsTableBody" class="divide-y divide-slate-800"></tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-    // i18n Data Dictionary
     const i18n = {
         en: {
             title: "LLM API Speed Test",
@@ -285,13 +312,24 @@ const htmlContent = `<!DOCTYPE html>
             speed: "Speed",
             total: "Total Time",
             preview: "Response Preview",
-            history: "Test History",
-            clear: "Clear",
-            export: "Export CSV",
+            history: "Analytics Data",
+            recentLog: "Recent Activity",
+            clear: "Clear All Data",
+            export: "Export Filtered CSV",
             idle: "Idle",
             canceling: "Canceling...",
             canceled: "Canceled",
-            cooldown: "Cooldown (1s)..."
+            cooldown: "Cooldown (1s)...",
+            tabDashboard: "1. Testing Dashboard",
+            tabAnalytics: "2. History Analytics",
+            filterProvider: "Provider",
+            filterModel: "Model",
+            dateFrom: "Start Date",
+            dateTo: "End Date",
+            all: "All",
+            avgTtft: "Avg TTFT (s)",
+            avgSpeed: "Avg Speed (tok/s)",
+            totalRuns: "Total Runs"
         },
         zh: {
             title: "大模型测速平台",
@@ -313,13 +351,24 @@ const htmlContent = `<!DOCTYPE html>
             speed: "生成速率",
             total: "总耗时",
             preview: "实时流回显",
-            history: "历史记录",
-            clear: "清空",
-            export: "导出 CSV",
+            history: "历史分析数据",
+            recentLog: "近期活动 (面板)",
+            clear: "清空所有数据",
+            export: "导出已删选的 CSV",
             idle: "空闲等待",
             canceling: "正在停止...",
             canceled: "已取消",
-            cooldown: "冷却中 (1s)..."
+            cooldown: "冷却中 (1s)...",
+            tabDashboard: "一、 测试面板",
+            tabAnalytics: "二、 进阶数据分析",
+            filterProvider: "过滤：提供商",
+            filterModel: "过滤：模型名字",
+            dateFrom: "过滤：起始时间段",
+            dateTo: "过滤：结束时间段",
+            all: "全部 (All)",
+            avgTtft: "平均的 首字时间",
+            avgSpeed: "平均的 生成速率",
+            totalRuns: "删选的总测试数"
         }
     };
     
@@ -329,19 +378,18 @@ const htmlContent = `<!DOCTYPE html>
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
             if (i18n[currentLang][key]) {
-                // Keep span elements intact for labels if they exist
-                if (el.querySelector('span')) {
+                if (el.querySelector('span') && el.childNodes.length > 1) {
                     const spanTag = el.querySelector('span').outerHTML;
                     el.innerHTML = i18n[currentLang][key] + ' ' + spanTag;
                 } else {
-                    el.innerText = i18n[currentLang][key];
+                    if(el.tagName === 'OPTION') el.textContent = i18n[currentLang][key];
+                    else el.innerText = i18n[currentLang][key];
                 }
             }
         });
         document.getElementById('langToggleBtn').innerText = currentLang === 'en' ? '中文' : 'EN';
     }
 
-    // Extensive Provider Presets
     const presetProviders = {
         custom_openai: { name: "自定义 (OpenAI兼容) - Custom", format: "openai", url: "", model: "" },
         openai: { name: "OpenAI Official", format: "openai", url: "https://api.openai.com/v1/chat/completions", model: "gpt-3.5-turbo\\ngpt-4o" },
@@ -359,7 +407,6 @@ const htmlContent = `<!DOCTYPE html>
         github_models: { name: "GitHub Copilot Models", format: "openai", url: "https://models.inference.ai.azure.com/chat/completions", model: "gpt-4o" }
     };
 
-    // DOM Elements
     const elements = {
         presetMenu: document.getElementById('presetProvider'),
         apiFormat: document.getElementById('apiFormat'),
@@ -370,10 +417,6 @@ const htmlContent = `<!DOCTYPE html>
         testRounds: document.getElementById('testRounds'),
         mainBtn: document.getElementById('mainActionBtn'),
         btnText: document.getElementById('btnText'),
-        fetchModelsBtn: document.getElementById('fetchModelsBtn'),
-        langToggleBtn: document.getElementById('langToggleBtn'),
-        outText: document.getElementById('outputText'),
-        historyBody: document.getElementById('historyTableBody'),
         mStatus: document.getElementById('metricStatus'),
         mTTFT: document.getElementById('metricTTFT'),
         mSpeed: document.getElementById('metricSpeed'),
@@ -381,44 +424,48 @@ const htmlContent = `<!DOCTYPE html>
         mUnit: document.getElementById('speedUnit'),
         mRound: document.getElementById('roundIndicator'),
         mTokens: document.getElementById('tokenCounter'),
-        clearBtn: document.getElementById('clearHistoryBtn'),
-        exportBtn: document.getElementById('exportCsvBtn')
+        outText: document.getElementById('outputText'),
+        quickBody: document.getElementById('quickHistoryTable'),
+        anaBody: document.getElementById('analyticsTableBody'),
+        // Routing Elements
+        vDash: document.getElementById('viewDashboard'),
+        vAna: document.getElementById('viewAnalytics'),
+        tDashBtn: document.getElementById('tabDashboardBtn'),
+        tAnaBtn: document.getElementById('tabAnalyticsBtn'),
+        // Filter Elements
+        fProv: document.getElementById('filterProvider'),
+        fMod: document.getElementById('filterModel'),
+        fFrom: document.getElementById('filterDateFrom'),
+        fTo: document.getElementById('filterDateTo'),
+        // Stats Elements
+        sTtft: document.getElementById('statAvgTtft'),
+        sSpd: document.getElementById('statAvgSpeed'),
+        sRuns: document.getElementById('statTotalRuns'),
     };
 
-    // Global State
     let isTesting = false;
     let cancelRequested = false;
     let history = JSON.parse(localStorage.getItem('llm_speed_history') || '[]');
+    let filteredHistoryCache = []; // currently applied filters list for Export
 
-    // Initialize Presets Menu
     function initPresets() {
         for (const [key, val] of Object.entries(presetProviders)) {
             const opt = document.createElement('option');
-            opt.value = key;
-            opt.textContent = val.name;
+            opt.value = key; opt.textContent = val.name;
             elements.presetMenu.appendChild(opt);
         }
     }
 
-    // Init Config from LocalStorage
     function loadConfig() {
         initPresets();
         applyI18n();
         const conf = JSON.parse(localStorage.getItem('llm_speed_config') || '{}');
-        
         elements.presetMenu.value = conf.preset || 'custom_openai';
         elements.apiFormat.value = conf.apiFormat || presetProviders['custom_openai'].format;
         elements.apiUrl.value = conf.apiUrl || presetProviders['custom_openai'].url;
         elements.modelNames.value = conf.modelNames || presetProviders['custom_openai'].model;
         elements.apiKey.value = conf.apiKey || '';
-        
-        // Ensure prompt matches default language if nothing stored
-        if(conf.prompt) {
-            elements.promptText.value = conf.prompt;
-        } else {
-            elements.promptText.value = 'Hello, please write a short poem about the stars. Reply in Chinese.';
-        }
-        
+        elements.promptText.value = conf.prompt || 'Hello, please write a short poem about the stars. Reply in Chinese.';
         if(conf.rounds) elements.testRounds.value = conf.rounds;
     }
 
@@ -434,8 +481,28 @@ const htmlContent = `<!DOCTYPE html>
         }));
     }
 
-    // Event Listeners
-    elements.langToggleBtn.addEventListener('click', () => {
+    // --- TAB ROUTING ---
+    elements.tDashBtn.addEventListener('click', () => {
+        elements.vDash.classList.remove('hidden');
+        elements.vAna.classList.add('hidden');
+        elements.tDashBtn.classList.replace('border-transparent', 'border-blue-500');
+        elements.tDashBtn.classList.replace('text-slate-400', 'text-blue-400');
+        elements.tAnaBtn.classList.replace('border-blue-500', 'border-transparent');
+        elements.tAnaBtn.classList.replace('text-blue-400', 'text-slate-400');
+    });
+
+    elements.tAnaBtn.addEventListener('click', () => {
+        elements.vDash.classList.add('hidden');
+        elements.vAna.classList.remove('hidden');
+        elements.tAnaBtn.classList.replace('border-transparent', 'border-blue-500');
+        elements.tAnaBtn.classList.replace('text-slate-400', 'text-blue-400');
+        elements.tDashBtn.classList.replace('border-blue-500', 'border-transparent');
+        elements.tDashBtn.classList.replace('text-blue-400', 'text-slate-400');
+        populateFilters();
+        renderAnalytics();
+    });
+
+    document.getElementById('langToggleBtn').addEventListener('click', () => {
         currentLang = currentLang === 'en' ? 'zh' : 'en';
         localStorage.setItem('llm_speed_lang', currentLang);
         applyI18n();
@@ -455,361 +522,53 @@ const htmlContent = `<!DOCTYPE html>
         document.getElementById(id).addEventListener('input', saveConfig);
     });
 
-    elements.mainBtn.addEventListener('click', toggleTest);
-    elements.clearBtn.addEventListener('click', clearHistory);
-    elements.exportBtn.addEventListener('click', exportCSV);
-    elements.fetchModelsBtn.addEventListener('click', fetchModelsList);
-
-    // Fetch Models logic
-    async function fetchModelsList() {
-        saveConfig();
-        const url = elements.apiUrl.value;
-        const apiKey = elements.apiKey.value;
-
-        if (!url || !apiKey) {
-            alert(currentLang === 'zh' ? '请先填写 API URL 和 API Key 才能获取模型' : 'Please fill API URL and Key first');
-            return;
-        }
+    // --- ANALYTICS ENGINE ---
+    function populateFilters() {
+        const cProv = elements.fProv.value;
+        const cMod = elements.fMod.value;
+        let pSet = new Set(), mSet = new Set();
+        history.forEach(i => { pSet.add(i.provider.split(' ')[0]); mSet.add(i.model); });
         
-        let modelsUrl = url;
-        if (modelsUrl.includes('/chat/completions')) {
-            modelsUrl = modelsUrl.replace('/chat/completions', '/models');
-        } else if (modelsUrl.endsWith('/v1')) {
-            modelsUrl += '/models';
+        elements.fProv.innerHTML = \`<option value="all" data-i18n="all">\${i18n[currentLang]['all']}</option>\`;
+        Array.from(pSet).sort().forEach(p => { elements.fProv.add(new Option(p, p)) });
+        elements.fMod.innerHTML = \`<option value="all" data-i18n="all">\${i18n[currentLang]['all']}</option>\`;
+        Array.from(mSet).sort().forEach(m => { elements.fMod.add(new Option(m, m)) });
+
+        if(pSet.has(cProv)) elements.fProv.value = cProv;
+        if(mSet.has(cMod)) elements.fMod.value = cMod;
+    }
+
+    function renderAnalytics() {
+        const sP = elements.fProv.value, sM = elements.fMod.value;
+        const dF = elements.fFrom.value ? new Date(elements.fFrom.value).getTime() : 0;
+        const dT = elements.fTo.value ? new Date(elements.fTo.value).getTime() : Infinity;
+
+        filteredHistoryCache = history.filter(item => {
+            const tD = new Date(item.time).getTime();
+            if(dF && tD < dF) return false;
+            if(dT && tD > dT) return false;
+            if(sP !== 'all' && !item.provider.includes(sP)) return false;
+            if(sM !== 'all' && item.model !== sM) return false;
+            return true;
+        });
+
+        if(filteredHistoryCache.length > 0) {
+            let sums = filteredHistoryCache.reduce((a, b) => ({t: a.t+b.ttft, s: a.s+b.speed}), {t:0, s:0});
+            elements.sTtft.textContent = (sums.t / filteredHistoryCache.length).toFixed(3);
+            elements.sSpd.textContent = (sums.s / filteredHistoryCache.length).toFixed(1);
+            elements.sRuns.textContent = filteredHistoryCache.length;
         } else {
-            const match = modelsUrl.match(/^(.*\\/v\\d+(?:beta)?)/);
-            if (match) modelsUrl = match[1] + '/models';
-            else modelsUrl += '/models';
+            elements.sTtft.textContent = '-'; elements.sSpd.textContent = '-'; elements.sRuns.textContent = '0';
         }
-
-        try {
-            elements.mStatus.textContent = currentLang === 'zh' ? '正在拉取...' : 'Fetching...';
-            const reqInit = {
-                method: 'GET',
-                headers: { "Authorization": \`Bearer \${apiKey}\`, "X-Target-Url": modelsUrl }
-            };
-            const response = await fetch('/proxy', reqInit);
-            if (!response.ok) throw new Error(\`HTTP \${response.status}\`);
-            const data = await response.json();
-            
-            let modelIds = [];
-            if (data.data && Array.isArray(data.data)) {
-                modelIds = data.data.map(m => m.id);
-            } else if (Array.isArray(data)) {
-                modelIds = data.map(m => m.id || m);
-            }
-            
-            if (modelIds.length > 0) {
-                elements.modelNames.value = modelIds.join('\\n');
-                saveConfig();
-                elements.mStatus.textContent = i18n[currentLang]['idle'];
-                alert(currentLang === 'zh'? \`✅ 成功拉取 \${modelIds.length} 个模型！\` : \`✅ Successfully fetched \${modelIds.length} models!\`);
-            } else {
-                throw new Error("Data structure not supported or empty");
-            }
-        } catch(err) {
-            console.error(err);
-            alert((currentLang === 'zh' ? '获取失败: ' : 'Failed to fetch: ') + err.message);
-            elements.mStatus.textContent = i18n[currentLang]['idle'];
-        }
+        elements.anaBody.innerHTML = generateTableRows(filteredHistoryCache);
     }
 
-    function updateMetricsTracker(ttft, speed, unit, ttime, status, text, roundStr, tokenCount) {
-        if(ttft !== null && ttft !== undefined) elements.mTTFT.textContent = ttft.toFixed(3);
-        if(status) {
-             const lowerStatus = status.toLowerCase();
-             if(i18n[currentLang][lowerStatus]) elements.mStatus.textContent = i18n[currentLang][lowerStatus];
-             else elements.mStatus.textContent = status;
-        }
-        if(text !== null) elements.outText.textContent = text;
-        if(roundStr !== undefined) elements.mRound.textContent = roundStr;
-        if(tokenCount !== undefined) elements.mTokens.textContent = \`Tokens: \${tokenCount}\`;
+    [elements.fProv, elements.fMod, elements.fFrom, elements.fTo].forEach(el => el.addEventListener('change', renderAnalytics));
 
-        if(speed !== null && speed !== undefined) {
-            elements.mSpeed.textContent = speed.toFixed(1);
-            elements.mUnit.textContent = \`(\${unit})\`;
-        }
-        if(ttime !== null && ttime !== undefined) {
-            elements.mTotal.textContent = ttime.toFixed(2);
-        }
-    }
-
-    async function toggleTest() {
-        if(isTesting) {
-            cancelRequested = true;
-            elements.btnText.textContent = i18n[currentLang]['canceling'];
-            elements.mainBtn.classList.replace('bg-rose-600', 'bg-slate-600');
-            return;
-        }
-        
-        saveConfig();
-        const conf = JSON.parse(localStorage.getItem('llm_speed_config'));
-        const models = conf.modelNames.split(/[\\s,]+/).map(s=>s.trim()).filter(Boolean);
-        const rounds = Math.max(1, parseInt(conf.rounds) || 1);
-        
-        if(!conf.apiUrl || !conf.apiKey || models.length === 0) {
-            alert(currentLang === 'zh' ? '请填写 API URL, 模型名称及 API Key' : 'Please fill in API URL, Models, and API Key.');
-            return;
-        }
-
-        isTesting = true;
-        cancelRequested = false;
-        
-        // Update Button State to Cancel
-        elements.btnText.textContent = i18n[currentLang]['stopTest'];
-        elements.mainBtn.classList.replace('bg-blue-600', 'bg-rose-600');
-        elements.mainBtn.classList.replace('hover:bg-blue-500', 'hover:bg-rose-500');
-        elements.mainBtn.classList.replace('shadow-blue-500/30', 'shadow-rose-500/30');
-
-        try {
-            for (let r = 1; r <= rounds; r++) {
-                if (cancelRequested) break;
-                
-                for (let i = 0; i < models.length; i++) {
-                    if (cancelRequested) break;
-                    
-                    const m = models[i];
-                    updateMetricsTracker(
-                        0.00, 0.0, 'tok/s', 0.00, 
-                        \`Testing [\${m}]\`, '', 
-                        rounds > 1 ? \`R: \${r}/\${rounds}\` : '', 0
-                    );
-                    
-                    await runSingleAPITest(conf, m, r, i);
-                    
-                    // Small delay between calls
-                    if (!cancelRequested && (i < models.length - 1 || r < rounds)) {
-                        updateMetricsTracker(null, null, null, null, 'Cooldown (1s)...');
-                        await new Promise(resolve => setTimeout(resolve, 1000));
-                    }
-                }
-            }
-        } finally {
-            isTesting = false;
-            cancelRequested = false;
-            // Restore Button State
-            elements.btnText.textContent = i18n[currentLang]['startTest'];
-            elements.mainBtn.classList.replace('bg-rose-600', 'bg-blue-600');
-            elements.mainBtn.classList.replace('hover:bg-rose-500', 'hover:bg-blue-500');
-            elements.mainBtn.classList.replace('bg-slate-600', 'bg-blue-600');
-            elements.mainBtn.classList.replace('shadow-rose-500/30', 'shadow-blue-500/30');
-            if(!elements.mStatus.textContent.includes('Failed')) {
-                elements.mStatus.textContent = i18n[currentLang]['idle'];
-            }
-            elements.mRound.textContent = '';
-        }
-    }
-
-    async function runSingleAPITest(conf, modelName, currentRound, idxInRound) {
-        const startTime = performance.now();
-        let firstTokenTime = null;
-        let outputContent = "";
-        
-        let exactTokens = 0;
-        let isExactToken = false;
-        let totalChars = 0;
-
-        const reqInit = buildRequest(conf, modelName);
-
-        try {
-            let actualTargetUrl = conf.apiUrl;
-            if (conf.apiFormat === 'gemini') {
-                actualTargetUrl = conf.apiUrl.replace('{model}', modelName);
-            }
-            reqInit.headers["X-Target-Url"] = actualTargetUrl;
-
-            const response = await fetch('/proxy', reqInit);
-
-            if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(\`HTTP \${response.status}: \${errorText}\`);
-            }
-
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder("utf-8");
-            let buffer = "";
-
-            while (true) {
-                if (cancelRequested) {
-                    reader.cancel();
-                    throw new Error('Canceled by User');
-                }
-
-                const { done, value } = await reader.read();
-                if (done) break;
-
-                buffer += decoder.decode(value, { stream: true });
-                const lines = buffer.split('\\n');
-                buffer = lines.pop();
-
-                let newText = "";
-
-                for (let line of lines) {
-                    line = line.trim();
-                    if (!line || line.startsWith(':')) continue;
-                    
-                    if (line.startsWith('data: ')) {
-                        const dataStr = line.slice(6);
-                        if (dataStr === '[DONE]') continue;
-
-                        try {
-                            const parsed = parseProviderChunk(conf.apiFormat, dataStr);
-                            if (parsed.text) newText += parsed.text;
-                            if (parsed.usageTokens > 0) {
-                                exactTokens = parsed.usageTokens; 
-                                isExactToken = true;
-                            }
-                        } catch(e) { } 
-                    }
-                }
-
-                if (newText.length > 0 && firstTokenTime === null) {
-                    firstTokenTime = performance.now();
-                    const ttftSecs = (firstTokenTime - startTime) / 1000;
-                    updateMetricsTracker(ttftSecs);
-                }
-
-                if (newText.length > 0) {
-                    outputContent += newText;
-                    totalChars += newText.length;
-                    
-                    elements.outText.textContent = outputContent;
-                    elements.outText.scrollTop = elements.outText.scrollHeight;
-                }
-            }
-
-            const endTime = performance.now();
-            let finalTTFT = firstTokenTime ? (firstTokenTime - startTime) / 1000 : (endTime - startTime) / 1000;
-            let finalTotal = (endTime - startTime) / 1000;
-            
-            let finalOutputTokens = exactTokens;
-            let unitStr = 'tok/s';
-            if (!isExactToken || finalOutputTokens === 0) {
-                finalOutputTokens = estimateTokens(outputContent);
-                unitStr = '~tok/s'; 
-            }
-            
-            let genTime = finalTotal - finalTTFT;
-            if (genTime < 0.01) genTime = finalTotal; 
-            const speed = finalOutputTokens / genTime;
-            
-            updateMetricsTracker(finalTTFT, speed, unitStr, finalTotal, \`Done: \${modelName}\`, outputContent, undefined, finalOutputTokens);
-            
-            saveHistory({
-                time: new Date().toISOString(),
-                round: currentRound,
-                provider: elements.presetMenu.options[elements.presetMenu.selectedIndex].text,
-                model: modelName,
-                ttft: finalTTFT,
-                speed: speed,
-                total: finalTotal
-            });
-
-        } catch (error) {
-            console.error("Test Error:", error);
-            if (error.message === 'Canceled by User') {
-                updateMetricsTracker(null, null, null, null, i18n[currentLang]['canceled'], 'Flow forcefully stopped.');
-            } else {
-                updateMetricsTracker(null, null, null, null, \`Failed\`, 'Error: ' + error.message);
-            }
-        }
-    }
-
-    function buildRequest(conf, targetModel) {
-        let headers = {
-            "Content-Type": "application/json"
-        };
-        let body = {};
-
-        if (conf.apiFormat === 'openai') {
-            headers["Authorization"] = \`Bearer \${conf.apiKey}\`;
-            body = {
-                model: targetModel,
-                messages: [{role: "user", content: conf.prompt}],
-                stream: true,
-                stream_options: {"include_usage": true} 
-            };
-        } else if (conf.apiFormat === 'anthropic') {
-            headers["x-api-key"] = conf.apiKey;
-            headers["anthropic-version"] = "2023-06-01";
-            body = {
-                model: targetModel,
-                messages: [{role: "user", content: conf.prompt}],
-                max_tokens: 1024,
-                stream: true
-            };
-        } else if (conf.apiFormat === 'gemini') {
-            headers["x-goog-api-key"] = conf.apiKey;
-            body = {
-                contents: [{parts:[{text: conf.prompt}]}]
-            };
-        }
-
-        return {
-            method: "POST",
-            headers: headers,
-            body: JSON.stringify(body)
-        };
-    }
-
-    let accumAnthropicTokens = 0; 
-
-    function estimateTokens(text) {
-        if (!text) return 0;
-        const cjkRegex = /[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]/g;
-        const cjkMatch = text.match(cjkRegex);
-        const cjkCount = cjkMatch ? cjkMatch.length : 0;
-        
-        const textWithoutCjk = text.replace(cjkRegex, ' ');
-        const wordRegex = /[a-zA-Z0-9_]+/g;
-        const wordMatch = textWithoutCjk.match(wordRegex);
-        const wordCount = wordMatch ? wordMatch.length : 0;
-        
-        const punctRegex = /[^\\w\\s\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]/g;
-        const punctMatch = textWithoutCjk.match(punctRegex);
-        const punctCount = punctMatch ? punctMatch.length : 0;
-        
-        const est = (cjkCount * 1.5) + (wordCount * 1.3) + (punctCount * 1.0);
-        return Math.max(1, Math.ceil(est));
-    }
-
-    function parseProviderChunk(format, dataStr) {
-        let res = { text: "", usageTokens: 0 };
-        const json = JSON.parse(dataStr);
-        
-        if (format === 'openai') {
-            res.text = json.choices?.[0]?.delta?.content || "";
-            if (json.usage && json.usage.completion_tokens) {
-                res.usageTokens = json.usage.completion_tokens; 
-            }
-        } else if (format === 'anthropic') {
-            if (json.type === 'content_block_delta' && json.delta?.text) {
-                res.text = json.delta.text;
-            }
-            if (json.type === 'message_delta' && json.usage?.output_tokens) {
-                accumAnthropicTokens += json.usage.output_tokens;
-                res.usageTokens = accumAnthropicTokens;
-            }
-        } else if (format === 'gemini') {
-            res.text = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
-            if (json.usageMetadata?.candidatesTokenCount) {
-                res.usageTokens = json.usageMetadata.candidatesTokenCount;
-            }
-        }
-        return res;
-    }
-
-    function saveHistory(record) {
-        history.unshift(record);
-        if (history.length > 200) history.length = 200; 
-        localStorage.setItem('llm_speed_history', JSON.stringify(history));
-        renderHistory();
-    }
-
-    function renderHistory() {
-        elements.historyBody.innerHTML = history.map(item => \`
+    function generateTableRows(arr) {
+        return arr.map(item => \`
             <tr class="hover:bg-dark/40 transition">
-                <td class="px-4 py-3 text-slate-300">\${new Date(item.time).toLocaleTimeString()}</td>
+                <td class="px-4 py-3 text-slate-300">\${new Date(item.time).toLocaleString(currentLang==='zh'?'zh-CN':'en-US', {hour12:false})}</td>
                 <td class="px-4 py-3 font-mono text-xs text-slate-500">\${item.round || 1}</td>
                 <td class="px-4 py-3 text-xs leading-tight">
                     <span class="block text-slate-300">\${item.provider.split(' ')[0]}</span>
@@ -822,44 +581,158 @@ const htmlContent = `<!DOCTYPE html>
         \`).join('');
     }
 
-    function clearHistory() {
-        if(confirm(currentLang === 'zh' ? "清空所有测试记录？" : "Clear all test history?")) {
-            history = [];
-            localStorage.setItem('llm_speed_history', '[]');
-            renderHistory();
+    function renderDashboardRecent() {
+        elements.quickBody.innerHTML = generateTableRows(history.slice(0, 10)); // Show last 10 on dashboard
+    }
+
+    function saveHistory(record) {
+        history.unshift(record);
+        if (history.length > 1000) history.length = 1000; 
+        localStorage.setItem('llm_speed_history', JSON.stringify(history));
+        renderDashboardRecent();
+        if(!elements.vAna.classList.contains('hidden')) {
+            populateFilters();
+            renderAnalytics();
         }
     }
 
-    function exportCSV() {
-        if (history.length === 0) return alert(currentLang === 'zh' ? "没有可导出的数据" : "No history to export.");
-        
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        if(confirm(currentLang === 'zh' ? "将清空浏览器本地的所有 1000 条历史数据并且无法找回，确认？" : "Clear all local test history entirely?")) {
+            history = []; filteredHistoryCache = [];
+            localStorage.setItem('llm_speed_history', '[]');
+            renderDashboardRecent(); renderAnalytics();
+            alert("✅ Cleared!");
+        }
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const toExport = filteredHistoryCache;
+        if (toExport.length === 0) return alert(currentLang === 'zh' ? "没找到被筛选的数据" : "No filtered data to export.");
         const headers = ["Time", "Round", "Provider", "Model", "TTFT(s)", "Speed(t/s)", "TotalTime(s)"];
-        const rows = history.map(item => [
-            item.time,
-            item.round || 1,
-            \`"\${item.provider}"\`, 
-            item.model, 
-            item.ttft.toFixed(3), 
-            Math.round(item.speed), 
-            item.total.toFixed(2)
-        ]);
-        
-        let csvContent = "data:text/csv;charset=utf-8," 
-            + headers.join(",") + "\\n"
-            + rows.map(e => e.join(",")).join("\\n");
-            
-        const encodedUri = encodeURI(csvContent);
+        const rows = toExport.map(i => [i.time, i.round||1, \`"\${i.provider}"\`, i.model, i.ttft.toFixed(3), Math.round(i.speed), i.total.toFixed(2)]);
+        const csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\\n" + rows.map(e => e.join(",")).join("\\n");
         const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", "llm_speed_batch_results.csv");
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        link.setAttribute("href", encodeURI(csvContent));
+        link.setAttribute("download", "llm_analytics_results.csv");
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    });
+
+    // --- CORE TESTER logic ---
+    elements.mainBtn.addEventListener('click', async () => {
+        if(isTesting) {
+            cancelRequested = true;
+            elements.btnText.textContent = i18n[currentLang]['canceling'];
+            elements.mainBtn.classList.replace('bg-rose-600', 'bg-slate-600');
+            return;
+        }
+        saveConfig();
+        const conf = JSON.parse(localStorage.getItem('llm_speed_config'));
+        const models = conf.modelNames.split(/[\\s,]+/).map(s=>s.trim()).filter(Boolean);
+        const rounds = Math.max(1, parseInt(conf.rounds) || 1);
+        if(!conf.apiUrl || !conf.apiKey || models.length===0) return alert(currentLang === 'zh' ? '请填写 API URL, 模型名称及 API Key' : 'Fill API details.');
+
+        isTesting = true; cancelRequested = false;
+        elements.btnText.textContent = i18n[currentLang]['stopTest'];
+        elements.mainBtn.classList.replace('bg-blue-600', 'bg-rose-600');
+        elements.mainBtn.classList.replace('hover:bg-blue-500', 'hover:bg-rose-500');
+
+        try {
+            for (let r = 1; r <= rounds; r++) {
+                if (cancelRequested) break;
+                for (let i = 0; i < models.length; i++) {
+                    if (cancelRequested) break;
+                    updateMetricsTracker(0, 0, 'tok/s', 0, \`Testing [\${models[i]}]\`, '', rounds>1?\`R: \${r}/\${rounds}\`:'', 0);
+                    await runSingleAPITest(conf, models[i], r, i);
+                    if (!cancelRequested && (i < models.length - 1 || r < rounds)) {
+                        updateMetricsTracker(null, null, null, null, 'Cooldown (1s)...');
+                        await new Promise(res => setTimeout(res, 1000));
+                    }
+                }
+            }
+        } finally {
+            isTesting = false; cancelRequested = false;
+            elements.btnText.textContent = i18n[currentLang]['startTest'];
+            elements.mainBtn.classList.replace('bg-rose-600', 'bg-blue-600');
+            elements.mainBtn.classList.replace('bg-slate-600', 'bg-blue-600');
+            elements.mainBtn.classList.replace('hover:bg-rose-500', 'hover:bg-blue-500');
+            if(!elements.mStatus.textContent.includes('Failed')) elements.mStatus.textContent = i18n[currentLang]['idle'];
+            elements.mRound.textContent = '';
+        }
+    });
+
+    document.getElementById('fetchModelsBtn').addEventListener('click', async () => {
+        saveConfig();
+        const { apiUrl, apiKey } = JSON.parse(localStorage.getItem('llm_speed_config'));
+        if (!apiUrl || !apiKey) return alert(currentLang === 'zh' ? '请先填写 API URL 和 API Key' : 'API Key requried');
+        let mUrl = apiUrl;
+        if (mUrl.includes('/chat/completions')) mUrl = mUrl.replace('/chat/completions', '/models');
+        else if (mUrl.endsWith('/v1')) mUrl += '/models';
+        else { const match = mUrl.match(/^(.*\\/v\\d+(?:beta)?)/); mUrl = match ? match[1]+'/models' : mUrl+'/models'; }
+
+        try {
+            elements.mStatus.textContent = i18n[currentLang]['status'] + '...';
+            const res = await fetch('/proxy', {method:'GET', headers: {"Authorization": \`Bearer \${apiKey}\`, "X-Target-Url": mUrl}});
+            if (!res.ok) throw new Error(\`HTTP \${res.status}\`);
+            const data = await res.json();
+            let arr = (data.data && Array.isArray(data.data)) ? data.data.map(m=>m.id) : (Array.isArray(data)?data.map(m=>m.id||m):[]);
+            if (arr.length > 0) {
+                document.getElementById('modelNames').value = arr.join('\\n');
+                saveConfig();
+                alert(\`✅ Fetched \${arr.length} models.\`);
+            } else throw new Error("Format rejected");
+        } catch(e) { alert("Fail: " + e.message); }
+        elements.mStatus.textContent = i18n[currentLang]['idle'];
+    });
+
+    async function runSingleAPITest(conf, modelName, r, idx) {
+        const startT = performance.now(); let firstT = null; let out = ""; let rawT = 0, exactT = false;
+        let u = conf.apiUrl; if (conf.apiFormat === 'gemini') u = conf.apiUrl.replace('{model}', modelName);
+        let hdrs = {"Content-Type": "application/json", "X-Target-Url": u};
+        let bdy = {};
+        if (conf.apiFormat === 'openai') { hdrs["Authorization"] = \`Bearer \${conf.apiKey}\`; bdy={model:modelName,messages:[{role:"user",content:conf.prompt}],stream:true,stream_options:{"include_usage":true}}; }
+        else if (conf.apiFormat === 'anthropic') { hdrs["x-api-key"]=conf.apiKey; hdrs["anthropic-version"]="2023-06-01"; bdy={model:modelName,messages:[{role:"user",content:conf.prompt}],max_tokens:1024,stream:true}; }
+        else if (conf.apiFormat === 'gemini') { hdrs["x-goog-api-key"]=conf.apiKey; bdy={contents:[{parts:[{text:conf.prompt}]}]}; }
+
+        try {
+            const res = await fetch('/proxy', {method:"POST", headers:hdrs, body:JSON.stringify(bdy)});
+            if (!res.ok) throw new Error(await res.text());
+            const reader = res.body.getReader(); let dec = new TextDecoder("utf-8"); let buf = "";
+            let anthropicAccum = 0;
+            while (true) {
+                if (cancelRequested) { reader.cancel(); throw new Error('Canceled by User'); }
+                const { done, value } = await reader.read(); if (done) break;
+                buf += dec.decode(value, { stream: true }); const lines = buf.split('\\n'); buf = lines.pop();
+                let txt = "";
+                for (let l of lines) {
+                    l = l.trim(); if (!l || l.startsWith(':')) continue;
+                    if (l.startsWith('data: ')) {
+                        const d = l.slice(6); if (d === '[DONE]') continue;
+                        try {
+                            const j = JSON.parse(d);
+                            if (conf.apiFormat === 'openai') { txt += j.choices?.[0]?.delta?.content||""; if (j.usage?.completion_tokens) { rawT = j.usage.completion_tokens; exactT=true; } }
+                            else if (conf.apiFormat === 'anthropic') { if (j.type==='content_block_delta'&&j.delta?.text) txt+=j.delta.text; if(j.usage?.output_tokens){ anthropicAccum+=j.usage.output_tokens; rawT=anthropicAccum; exactT=true;} }
+                            else if (conf.apiFormat === 'gemini') { txt += j.candidates?.[0]?.content?.parts?.[0]?.text||""; if (j.usageMetadata?.candidatesTokenCount) { rawT = j.usageMetadata.candidatesTokenCount; exactT=true; } }
+                        } catch(e) {}
+                    }
+                }
+                if (txt && firstT === null) { firstT = performance.now(); updateMetricsTracker((firstT - startT)/1000); }
+                if (txt) { out += txt; elements.outText.textContent = out; elements.outText.scrollTop = elements.outText.scrollHeight; }
+            }
+            const endT = performance.now();
+            let ttft = firstT ? (firstT - startT)/1000 : (endT - startT)/1000;
+            let total = (endT - startT)/1000;
+            let finalT = exactT && rawT>0 ? rawT : Math.max(1, Math.ceil((out.match(/[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]/g)?.length||0)*1.5 + (out.replace(/[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF]/g,' ').match(/[a-zA-Z0-9_]+/g)?.length||0)*1.3));
+            let spd = finalT / Math.max(0.01, total - ttft);
+            
+            updateMetricsTracker(ttft, spd, exactT?'tok/s':'~tok/s', total, \`Done: \${modelName}\`, out, undefined, finalT);
+            saveHistory({ time: new Date().toISOString(), round: r, provider: elements.presetMenu.options[elements.presetMenu.selectedIndex].text, model: modelName, ttft, speed: spd, total });
+        } catch (e) {
+            updateMetricsTracker(null,null,null,null, e.message==='Canceled by User'?i18n[currentLang]['canceled']:'Failed', 'Err: '+e.message);
+        }
     }
 
-    // Startup
     loadConfig();
-    renderHistory();
+    renderDashboardRecent();
 </script>
 </body>
 </html>`;
