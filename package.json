@@ -6,10 +6,12 @@
   "scripts": {
     "start": "wrangler dev",
     "dev": "wrangler dev",
-    "deploy": "wrangler publish"
+    "deploy": "wrangler publish",
+    "test": "vitest run"
   },
-  "dependencies": {},
   "devDependencies": {
+    "miniflare": "^4.20260421.0",
+    "vitest": "^4.1.5",
     "wrangler": "^3.0.0"
   }
 }

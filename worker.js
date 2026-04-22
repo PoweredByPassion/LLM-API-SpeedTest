@@ -29,6 +29,7 @@ export default {
       newHeaders.delete("Host");
       newHeaders.delete("Origin");
       newHeaders.delete("Referer");
+      if (request.method === "GET") newHeaders.delete("Content-Type");
 
       const proxyReq = new Request(targetUrl, {
         method: request.method,
@@ -130,7 +131,6 @@ const htmlContent = `<!DOCTYPE html>
                         <select id="apiFormat" class="input-css cursor-pointer bg-slate-800 text-xs">
                             <option value="openai">OpenAI (v1/chat/completions)</option>
                             <option value="anthropic">Anthropic (v1/messages)</option>
-                            <option value="gemini">Google Gemini</option>
                         </select>
                     </div>
                     <div>
@@ -408,7 +408,7 @@ const htmlContent = `<!DOCTYPE html>
     }
 
     const presetProviders = {
-        custom_openai: { name: "自定义 (OpenAI兼容) - Custom", format: "openai", url: "", model: "" },
+        custom_openai: { name: "自定义 - Custom", format: "openai", url: "", model: "" },
         openai: { name: "OpenAI Official", format: "openai", url: "https://api.openai.com/v1/chat/completions", model: "gpt-5.2\\ngpt-5-mini" },
         anthropic: { name: "Claude Official", format: "anthropic", url: "https://api.anthropic.com/v1/messages", model: "claude-sonnet-4-5\\nclaude-haiku-4-5" },
         alaya: { name: "Alaya Coding Plan", format: "openai", url: "https://codingplan.alayanew.com/v1/chat/completions", model: "minimax-m2.5\\nalaya-glm-5\\nglm-5\\nkimi-k2.5\\nminimax-m2.1" },
@@ -422,8 +422,7 @@ const htmlContent = `<!DOCTYPE html>
         minimax: { name: "MiniMax", format: "openai", url: "https://api.minimaxi.com/v1/text/chatcompletion_v2", model: "MiniMax-M2.5\\nMiniMax-M2.1" },
         stepfun: { name: "StepFun (阶跃星辰)", format: "openai", url: "https://api.stepfun.com/v1/chat/completions", model: "step-3.5-flash\\nstep-1-8k" },
         tencent_coding_plan: { name: "Tencent Coding Plan (腾讯套餐)", format: "openai", url: "https://api.lkeap.cloud.tencent.com/coding/v3/chat/completions", model: "tc-code-latest\\nglm-5\\nkimi-k2.5\\nminimax-m2.5\\nhunyuan-2.0-instruct" },
-        gemini: { name: "Google Gemini", format: "gemini", url: "https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse", model: "gemini-2.5-flash\\ngemini-2.5-flash-lite" },
-        openrouter: { name: "OpenRouter", format: "openai", url: "https://openrouter.ai/api/v1/chat/completions", model: "openai/gpt-5.2\\nopenai/gpt-5-mini" },
+                openrouter: { name: "OpenRouter", format: "openai", url: "https://openrouter.ai/api/v1/chat/completions", model: "openai/gpt-5.2\\nopenai/gpt-5-mini" },
         xiaomi_mimo: { name: "Xiaomi MiMo", format: "openai", url: "https://api.xiaomimimo.com/v1/chat/completions", model: "mimo-v2-pro\\nmimo-v2-omni\\nmimo-v2-flash" },
         github_models: { name: "GitHub Models", format: "openai", url: "https://models.github.ai/inference/chat/completions", model: "openai/gpt-4.1" }
     };
@@ -483,24 +482,65 @@ const htmlContent = `<!DOCTYPE html>
         initPresets();
         applyI18n();
         const conf = JSON.parse(localStorage.getItem('llm_speed_config') || '{}');
-        elements.presetMenu.value = conf.preset || 'custom_openai';
-        elements.apiFormat.value = conf.apiFormat || presetProviders['custom_openai'].format;
-        elements.apiUrl.value = conf.apiUrl || presetProviders['custom_openai'].url;
-        elements.modelNames.value = conf.modelNames || presetProviders['custom_openai'].model;
-        elements.apiKey.value = conf.apiKey || '';
+        const presetKey = conf.preset || 'custom_openai';
+        const preset = presetProviders[presetKey] || presetProviders['custom_openai'];
+        const providers = conf.providers || {};
+
+        // Set preset dropdown
+        elements.presetMenu.value = presetKey;
+
+        // Apply preset defaults first
+        elements.apiFormat.value = preset.format;
+        elements.apiUrl.value = preset.url || '';
+        elements.modelNames.value = preset.model ? preset.model.replace(/\\s*,\\s*/g, '\\n') : '';
+
+        // Apply per-provider overrides if they exist (new behavior)
+        const providerData = providers[presetKey] || {};
+        if (providerData.apiKey) elements.apiKey.value = providerData.apiKey;
+        else if (conf.apiKey) elements.apiKey.value = conf.apiKey; // backward compat with old configs
+        else elements.apiKey.value = '';
+        if (providerData.apiUrl) elements.apiUrl.value = providerData.apiUrl;
+        else if (conf.apiUrl && presetKey === 'custom_openai') elements.apiUrl.value = conf.apiUrl; // backward compat for custom
+        if (providerData.modelNames) elements.modelNames.value = providerData.modelNames;
+        else if (conf.modelNames && presetKey === 'custom_openai') elements.modelNames.value = conf.modelNames; // backward compat for custom
+        if (providerData.apiFormat) elements.apiFormat.value = providerData.apiFormat;
+
         elements.promptText.value = conf.prompt || 'Explain the concept of "quantum entanglement" to a high school student, including its potential applications.\\nDiscuss the primary ethical challenges posed by the rapid development of autonomous vehicles.\\nWrite a short story about a sentient AI that discovers a hidden message within the internet\\'s oldest data archives.';
         if(conf.rounds) elements.testRounds.value = conf.rounds;
     }
 
     function saveConfig() {
+        const currentPreset = elements.presetMenu.value;
+        const preset = presetProviders[currentPreset] || presetProviders['custom_openai'];
+
+        // Get existing config to preserve providers map
+        const existingConf = JSON.parse(localStorage.getItem('llm_speed_config') || '{}');
+        const providers = existingConf.providers || {};
+
+        // Save current provider's per-provider data
+        providers[currentPreset] = {
+            apiKey: elements.apiKey.value
+        };
+        // Save custom overrides if they differ from preset defaults
+        if (elements.apiUrl.value !== (preset.url || '')) {
+            providers[currentPreset].apiUrl = elements.apiUrl.value;
+        }
+        if (elements.modelNames.value !== (preset.model ? preset.model.replace(/\\s*,\\s*/g, '\\n') : '')) {
+            providers[currentPreset].modelNames = elements.modelNames.value;
+        }
+        if (elements.apiFormat.value !== preset.format) {
+            providers[currentPreset].apiFormat = elements.apiFormat.value;
+        }
+
         localStorage.setItem('llm_speed_config', JSON.stringify({
-            preset: elements.presetMenu.value,
+            preset: currentPreset,
             apiFormat: elements.apiFormat.value,
             apiUrl: elements.apiUrl.value,
             modelNames: elements.modelNames.value,
             apiKey: elements.apiKey.value,
             prompt: elements.promptText.value,
-            rounds: elements.testRounds.value
+            rounds: elements.testRounds.value,
+            providers: providers
         }));
     }
 
@@ -575,13 +615,55 @@ const htmlContent = `<!DOCTYPE html>
     });
 
     elements.presetMenu.addEventListener('change', (e) => {
-        const t = presetProviders[e.target.value];
-        if (t) {
-            elements.apiFormat.value = t.format;
-            if(t.url) elements.apiUrl.value = t.url;
-            if(t.model) elements.modelNames.value = t.model.replace(/\\s*,\\s*/g, '\\n');
+        const newPreset = e.target.value;
+        const newPresetData = presetProviders[newPreset] || presetProviders['custom_openai'];
+
+        // Get existing config to save current provider's data before switching
+        const existingConf = JSON.parse(localStorage.getItem('llm_speed_config') || '{}');
+        const oldPreset = existingConf.preset || 'custom_openai';
+        const oldPresetData = presetProviders[oldPreset] || presetProviders['custom_openai'];
+        const providers = existingConf.providers || {};
+
+        // Save current provider's complete data before switching (apiKey + custom overrides)
+        providers[oldPreset] = {
+            apiKey: elements.apiKey.value
+        };
+        if (elements.apiUrl.value !== (oldPresetData.url || '')) {
+            providers[oldPreset].apiUrl = elements.apiUrl.value;
         }
-        saveConfig();
+        if (elements.modelNames.value !== (oldPresetData.model ? oldPresetData.model.replace(/\\s*,\\s*/g, '\\n') : '')) {
+            providers[oldPreset].modelNames = elements.modelNames.value;
+        }
+        if (elements.apiFormat.value !== oldPresetData.format) {
+            providers[oldPreset].apiFormat = elements.apiFormat.value;
+        }
+
+        // Apply preset defaults for the new provider
+        elements.apiFormat.value = newPresetData.format;
+        if(newPresetData.url) elements.apiUrl.value = newPresetData.url;
+        else elements.apiUrl.value = '';
+        if(newPresetData.model) elements.modelNames.value = newPresetData.model.replace(/\\s*,\\s*/g, '\\n');
+        else elements.modelNames.value = '';
+
+        // Restore per-provider overrides from saved config
+        const savedProviderData = providers[newPreset] || {};
+        if(savedProviderData.apiKey) elements.apiKey.value = savedProviderData.apiKey;
+        else elements.apiKey.value = '';
+        if(savedProviderData.apiUrl) elements.apiUrl.value = savedProviderData.apiUrl;
+        if(savedProviderData.modelNames) elements.modelNames.value = savedProviderData.modelNames;
+        if(savedProviderData.apiFormat) elements.apiFormat.value = savedProviderData.apiFormat;
+
+        // Save the updated config (including providers map)
+        localStorage.setItem('llm_speed_config', JSON.stringify({
+            preset: newPreset,
+            apiFormat: elements.apiFormat.value,
+            apiUrl: elements.apiUrl.value,
+            modelNames: elements.modelNames.value,
+            apiKey: elements.apiKey.value,
+            prompt: existingConf.prompt || elements.promptText.value,
+            rounds: existingConf.rounds || elements.testRounds.value,
+            providers: providers
+        }));
     });
 
     ['apiFormat', 'apiUrl', 'modelNames', 'apiKey', 'promptText', 'testRounds'].forEach(id => {
@@ -730,16 +812,22 @@ const htmlContent = `<!DOCTYPE html>
 
     document.getElementById('fetchModelsBtn').addEventListener('click', async () => {
         saveConfig();
-        const { apiUrl, apiKey } = JSON.parse(localStorage.getItem('llm_speed_config'));
+        const { apiUrl, apiKey, apiFormat } = JSON.parse(localStorage.getItem('llm_speed_config'));
         if (!apiUrl || !apiKey) return alert(currentLang === 'zh' ? '请先填写 API URL 和 API Key' : 'API Key requried');
         let mUrl = apiUrl;
         if (mUrl.includes('/chat/completions')) mUrl = mUrl.replace('/chat/completions', '/models');
+        else if (mUrl.includes('/v1/messages')) mUrl = mUrl.replace('/v1/messages', '/v1/models');
         else if (mUrl.endsWith('/v1')) mUrl += '/models';
-        else { const match = mUrl.match(/^(.*\\/v\\d+(?:beta)?)/); mUrl = match ? match[1]+'/models' : mUrl+'/models'; }
+        else if (apiFormat === 'anthropic') mUrl += '/v1/models';
+        else mUrl += '/models';
 
         try {
             elements.mStatus.textContent = i18n[currentLang]['status'] + '...';
-            const res = await fetch('/proxy', {method:'GET', headers: {"Authorization": \`Bearer \${apiKey}\`, "X-Target-Url": mUrl}});
+            let mHdrs = {};
+            if (apiFormat === 'anthropic') { mHdrs["x-api-key"]=apiKey; mHdrs["anthropic-version"]="2023-06-01"; }
+            else mHdrs["Authorization"] = \`Bearer \${apiKey}\`;
+            mHdrs["X-Target-Url"] = mUrl;
+            const res = await fetch('/proxy', {method:'GET', headers: mHdrs});
             if (!res.ok) throw new Error(\`HTTP \${res.status}\`);
             const data = await res.json();
             let arr = (data.data && Array.isArray(data.data)) ? data.data.map(m=>m.id) : (Array.isArray(data)?data.map(m=>m.id||m):[]);
@@ -754,7 +842,16 @@ const htmlContent = `<!DOCTYPE html>
 
     async function runSingleAPITest(conf, modelName, r, idx) {
         const startT = performance.now(); let firstEventT = null, firstThinkingT = null, firstAnswerT = null, out = ""; let rawT = 0, exactT = false;
-        let u = conf.apiUrl; if (conf.apiFormat === 'gemini') u = conf.apiUrl.replace('{model}', modelName);
+        let u = conf.apiUrl;
+        // Auto-complete URL paths based on protocol format
+        if (conf.apiFormat === 'openai' && !u.includes('/chat/completions') && !u.includes('/v1/chat/completions')) {
+            if (u.endsWith('/v1')) u += '/chat/completions';
+            else if (!u.endsWith('/')) u += '/v1/chat/completions';
+        }
+        else if (conf.apiFormat === 'anthropic' && !u.includes('/v1/messages')) {
+            if (u.endsWith('/v1')) u += '/messages';
+            else if (!u.endsWith('/')) u += '/v1/messages';
+        }
         let hdrs = {"Content-Type": "application/json", "X-Target-Url": u};
         let bdy = {};
         if (conf.apiFormat === 'openai') {
@@ -766,7 +863,6 @@ const htmlContent = `<!DOCTYPE html>
             bdy={model:modelName,messages:[{role:"user",content:conf.prompt}],stream:true,stream_options:{"include_usage":true}};
         }
         else if (conf.apiFormat === 'anthropic') { hdrs["x-api-key"]=conf.apiKey; hdrs["anthropic-version"]="2023-06-01"; bdy={model:modelName,messages:[{role:"user",content:conf.prompt}],max_tokens:1024,stream:true}; }
-        else if (conf.apiFormat === 'gemini') { hdrs["x-goog-api-key"]=conf.apiKey; bdy={contents:[{parts:[{text:conf.prompt}]}]}; }
 
         try {
             const res = await fetch('/proxy', {method:"POST", headers:hdrs, body:JSON.stringify(bdy)});
@@ -795,20 +891,12 @@ const htmlContent = `<!DOCTYPE html>
                             }
                             else if (conf.apiFormat === 'anthropic') {
                                 if (j.type === 'content_block_delta') {
-                                    if (j.delta?.thinking || j.delta?.type === 'thinking_delta') thinkingTxt += collectText(j.delta?.thinking) || collectText(j.delta?.text);
-                                    else if (j.delta?.text) txt += j.delta.text;
+                                    if (j.delta?.type === 'thinking_delta') thinkingTxt += j.delta.thinking || '';
+                                    else if (j.delta?.type === 'text_delta') txt += j.delta.text || '';
                                 }
-                                if(j.usage?.output_tokens){ anthropicAccum+=j.usage.output_tokens; rawT=anthropicAccum; exactT=true;}
+                                if(j.type === 'message_delta' && j.usage?.output_tokens){ anthropicAccum+=j.usage.output_tokens; rawT=anthropicAccum; exactT=true;}
                             }
-                            else if (conf.apiFormat === 'gemini') {
-                                const parts = j.candidates?.[0]?.content?.parts || [];
-                                parts.forEach(part => {
-                                    if (part?.thought === true) thinkingTxt += collectText(part.text);
-                                    else txt += collectText(part.text);
-                                });
-                                if (j.usageMetadata?.candidatesTokenCount) { rawT = j.usageMetadata.candidatesTokenCount; exactT=true; }
-                            }
-                        } catch(e) {}
+                                                    } catch(e) {}
                     }
                 }
                 if (sawEvent && firstEventT === null) {
@@ -825,7 +913,12 @@ const htmlContent = `<!DOCTYPE html>
                 }
                 if (txt) {
                     out += txt;
-                    updateMetricsTracker({output: out});
+                    const now = performance.now();
+                    const elapsed = (now - startT)/1000;
+                    const curAnswer = firstAnswerT ? (firstAnswerT - startT)/1000 : elapsed;
+                    const curT = exactT && rawT>0 ? rawT : Math.max(1, Math.ceil((out.match(/[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/g)?.length||0)*1.5 + (out.replace(/[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/g,' ').match(/[a-zA-Z0-9_]+/g)?.length||0)*1.3));
+                    const curSpd = curT / Math.max(0.01, elapsed - curAnswer);
+                    updateMetricsTracker({output: out, speed: curSpd, unit: exactT?'tok/s':'~tok/s', tokens: curT, total: elapsed});
                 }
             }
             const endT = performance.now();
